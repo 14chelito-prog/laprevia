@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' data: file:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0c0b">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cañamos">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="Oh... Cañamos...! · El juego de la previa: más de 60 juegos para jugar en pareja o con amigos, en la mesa o a distancia.">
+<title>Oh... Cañamos...! · El juego de la previa</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icono-192.png">
+<link rel="apple-touch-icon" href="icons/icono-180.png">
+<link rel="preload" href="fonts/playfair-display-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+<!-- Tema claro: se enciende desde ☰ → Ajustes → «Tema claro» -->
+<link rel="stylesheet" href="css/plata.css" id="cssPlata" media="not all">
+<link rel="stylesheet" href="css/carta.css">
+<script src="js/previo.js"></script>
+</head>
+<body>
+
+<!-- Pantalla de carga -->
+<div id="carga"><div><div class="carga-logo">Oh... <b>Cañamos</b>...!</div><div class="carga-bar"><i></i></div></div></div>
+
+<!-- ============ INICIO DE SESIÓN ============ -->
+<section id="login" hidden>
+  <div class="login-foto" aria-hidden="true"></div>
+  <form class="login-box vidrio" id="lgForm" autocomplete="off" novalidate>
+    <button class="lg-ver" id="lgVer" type="button" aria-expanded="true" aria-label="Ocultar el inicio de sesión para ver la imagen"><span>Ver imagen</span></button>
+    <h1>Inicia sesión</h1>
+    <p class="login-frase" id="lgFrase">El juego de la previa</p>
+    <label class="campo"><span>Usuario</span><input id="lgUser" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="20" placeholder="tu usuario" required></label>
+    <label class="campo"><span>PIN</span><input id="lgPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="6" placeholder="••••" required></label>
+    <p class="msg-error" id="lgErr" role="alert"></p>
+    <button class="btn b-play xl full magnetic" id="lgBtn" type="submit"><span>Entrar a la previa</span></button>
+    <div class="login-links">
+      <button class="btn b-fant sm" type="button" id="lgCodigo">Tengo un código</button>
+      <button class="btn b-fant sm" type="button" id="lgQuiero">Quiero jugar</button>
+    </div>
+  </form>
+</section>
+
+<!-- ============ APLICACIÓN ============ -->
+<div id="app" hidden>
+  <header class="top">
+    <button class="top-btn hamb" id="btnMenu" aria-label="Abrir el menú"><div><span></span><span></span><span></span></div></button>
+    <div class="logo" aria-label="Oh... Cañamos...!">Oh... <b>Cañamos</b>...!</div>
+    <div class="top-der">
+      <button class="top-btn top-txt" id="btnFav" data-corto="Fav" aria-label="Favoritos"><span>Favoritos</span><b class="cnt" id="cntFav">0</b></button>
+      <button class="top-btn top-txt" id="btnJugadoresTop" data-corto="Mesa" aria-label="Jugadores de la mesa"><span>Mesa</span><b class="cnt" id="cntJug">0</b><i class="punto-red" id="puntoRed" hidden></i></button>
+    </div>
+  </header>
+
+  <main class="home" id="home">
+    <!-- 01 · CARRUSEL GUIADO POR SCROLL: categorías en una mesa redonda vista desde arriba -->
+    <section class="rd" id="rueda" aria-label="Categorías y juegos">
+      <div class="rd-stage" id="rdStage">
+        <div class="rd-fondo" id="rdFondo" aria-hidden="true"><i></i><i></i></div>
+        <div class="rd-lado" id="rdLado">
+          <div class="rd-mazo" id="rdMazo" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="rd-eje" id="rdEje"><div class="rd-disco" aria-hidden="true"></div></div>
+          <div class="rd-puntos" id="rdPuntos" role="tablist" aria-label="Elegir"></div>
+          <p class="rd-guia" id="rdGuia" aria-hidden="true">Desliza para girar la mesa</p>
+        </div>
+        <!-- Panel de información: nombre, frase corta, datos y «Jugar» -->
+        <aside class="rd-panel" id="rdPanel" aria-live="polite">
+          <button class="rd-volver" id="rdVolver" type="button" hidden>Volver a categorías</button>
+          <p class="pn-sup" id="pnSup"></p>
+          <h1 class="pn-tit" id="pnTit">Oh... Cañamos</h1>
+          <p class="pn-frase" id="pnFrase"></p>
+          <div class="pn-chips" id="pnChips"></div>
+          <div class="pn-acc">
+            <button class="btn b-play xl magnetic" id="pnJugar" type="button"><span>Jugar</span></button>
+            <button class="pn-link" id="pnFav" type="button" hidden>Guardar</button>
+          </div>
+        </aside>
+      </div>
+      <div class="rd-pasos" id="rdPasos" aria-hidden="true"></div>
+    </section>
+
+    <!-- La carta: todos los juegos, como el menú de un café -->
+    <section class="lc" id="laCarta" aria-labelledby="lcTit">
+      <header class="lc-cab"><h2 id="lcTit">La carta</h2><p id="lcSub"></p></header>
+      <blockquote class="lc-cita" id="lcCita"></blockquote>
+      <div class="lc-lista" id="lcLista"></div>
+      <footer class="lc-pie"><span>Toma con responsabilidad y nunca manejes si tomaste.</span><button type="button" id="lcArriba">Volver arriba</button></footer>
+    </section>
+  </main>
+</div>
+
+<!-- Vista de juego (se crea al abrir un juego) -->
+<section id="juego" hidden></section>
+
+<div id="capas"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/datos/catalogo.js"></script>
+<script src="js/datos/frases.js"></script>
+<script src="js/datos/cartas.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/efectos.js"></script>
+<script src="js/interfaz.js"></script>
+<script src="js/cuentas.js"></script>
+<script src="js/distancia.js"></script>
+<script src="js/juegos/confesiones.js"></script>
+<script src="js/juegos/retos.js"></script>
+<script src="js/juegos/azar.js"></script>
+<script src="js/juegos/barajas.js"></script>
+<script src="js/juegos/rapidos.js"></script>
+<script src="js/juegos/adivina.js"></script>
+<script src="js/juegos/pareja.js"></script>
+<script src="js/juegos/extras.js"></script>
+<script src="js/arranque.js"></script>
+</body>
+</html>

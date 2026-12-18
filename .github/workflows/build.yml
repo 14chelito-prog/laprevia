@@ -1,0 +1,455 @@
+# Arma la app de Android (APK) con los mismos archivos de la página.
+# Funciona sin internet, salvo las cuentas y el juego a distancia.
+# No crea nada para Google Play: solo el APK para descargar desde Releases.
+name: Construir APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Preparar Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+
+      - name: Preparar versión y firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "VERSION_CODE=$((2000 + GITHUB_RUN_NUMBER))" >> $GITHUB_ENV
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > $RUNNER_TEMP/firma.jks
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/firma.jks" >> $GITHUB_ENV
+            echo "FIRMA=propia" >> $GITHUB_ENV
+            echo "Firma propia lista: el APK se actualiza sin desinstalar."
+          else
+            echo "FIRMA=temporal" >> $GITHUB_ENV
+            echo "Sin secretos de firma: se usa una firma temporal (para actualizar hay que desinstalar antes)."
+          fi
+
+      - name: Crear proyecto Android
+        run: |
+          P=android/app/src/main
+          mkdir -p $P/java/com/laprevia/juegos $P/assets/www $P/res/values $P/res/values-v31 $P/res/values-v35 \
+                   $P/res/drawable $P/res/drawable-nodpi $P/res/mipmap-anydpi-v26 $P/res/mipmap-xxxhdpi
+
+          cat > android/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "Canamos"
+          include ':app'
+          EOF
+
+          cat > android/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.10.1' apply false }
+          EOF
+
+          cat > android/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+
+          cat > android/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+
+          android {
+              namespace 'com.laprevia.juegos'
+              compileSdk 35
+              defaultConfig {
+                  applicationId "com.laprevia.juegos"
+                  minSdk 24
+                  targetSdk 35
+                  versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+                  versionName "2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+              }
+              if (System.getenv("KEYSTORE_FILE")) {
+                  signingConfigs {
+                      propia {
+                          storeFile file(System.getenv("KEYSTORE_FILE"))
+                          storePassword System.getenv("KEYSTORE_PASSWORD")
+                          keyAlias System.getenv("KEY_ALIAS")
+                          keyPassword System.getenv("KEY_PASSWORD")
+                      }
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig System.getenv("KEYSTORE_FILE") ? signingConfigs.propia : signingConfigs.debug
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          EOF
+
+          cat > $P/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <!-- Karaoke reto: el micrófono solo mide qué tan fuerte cantas. No se graba ni se envía nada. -->
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <queries>
+                  <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+              </queries>
+              <application
+                  android:label="@string/app_name"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:theme="@style/Tema"
+                  android:allowBackup="false"
+                  android:usesCleartextTraffic="false"
+                  android:hardwareAccelerated="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:screenOrientation="portrait"
+                      android:windowSoftInputMode="adjustResize"
+                      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > $P/java/com/laprevia/juegos/MainActivity.java <<'EOF'
+          package com.laprevia.juegos;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+          import java.util.Locale;
+
+          /* La app es el mismo juego de la página, guardado dentro del APK (funciona sin internet). */
+          public class MainActivity extends Activity {
+              private static final String INICIO = "file:///android_asset/www/index.html";
+              private WebView web;
+              private TextToSpeech tts;
+              private ValueCallback<Uri[]> archivoCb;
+              private PermissionRequest permisoPendiente;
+
+              @Override
+              protected void onCreate(Bundle estado) {
+                  super.onCreate(estado);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  web = new WebView(this);
+                  web.setBackgroundColor(Color.parseColor("#03040B"));
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowFileAccessFromFileURLs(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setAllowContentAccess(false);
+                  s.setGeolocationEnabled(false);
+                  s.setSaveFormData(false);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setTextZoom(100);
+                  s.setUserAgentString(s.getUserAgentString() + " CanamosApp/2");
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          return abrirFuera(r.getUrl());
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (archivoCb != null) archivoCb.onReceiveValue(null);
+                          archivoCb = cb;
+                          try { startActivityForResult(p.createIntent(), 71); }
+                          catch (Exception e) { archivoCb = null; return false; }
+                          return true;
+                      }
+
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest req) {
+                          runOnUiThread(() -> pedirMicrofono(req));
+                      }
+                  });
+
+                  tts = new TextToSpeech(this, st -> {
+                      if (st == TextToSpeech.SUCCESS && tts != null) {
+                          if (tts.setLanguage(new Locale("es", "BO")) < 0) tts.setLanguage(new Locale("es"));
+                      }
+                  });
+                  web.addJavascriptInterface(new Voz(), "AndroidTTS");
+                  web.addJavascriptInterface(new Puente(), "CanamosApp");
+
+                  setContentView(web);
+                  if (estado == null || web.restoreState(estado) == null) web.loadUrl(INICIO);
+                  if (Build.VERSION.SDK_INT >= 33) registrarAtras();
+              }
+
+              /* Los enlaces de internet (WhatsApp, descargas) se abren afuera; las páginas del juego, adentro. */
+              private boolean abrirFuera(Uri u) {
+                  String esq = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+                  if (esq.equals("file") || esq.equals("about") || esq.equals("data") || esq.equals("blob") || esq.equals("javascript")) return false;
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                  catch (Exception e) { Toast.makeText(this, "No hay una app para abrir este enlace", Toast.LENGTH_SHORT).show(); }
+                  return true;
+              }
+
+              private void pedirMicrofono(PermissionRequest req) {
+                  boolean audio = false;
+                  for (String r : req.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
+                  if (!audio) { req.deny(); return; }
+                  if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                      req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                  } else {
+                      permisoPendiente = req;
+                      requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 72);
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int req, String[] permisos, int[] res) {
+                  super.onRequestPermissionsResult(req, permisos, res);
+                  if (req == 72 && permisoPendiente != null) {
+                      if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) permisoPendiente.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                      else permisoPendiente.deny();
+                      permisoPendiente = null;
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int req, int res, Intent data) {
+                  super.onActivityResult(req, res, data);
+                  if (req == 71 && archivoCb != null) {
+                      archivoCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+                      archivoCb = null;
+                  }
+              }
+
+              /* Botón «atrás»: primero cierra ventanas y juegos dentro del juego; al final sale. */
+              private void atras() {
+                  if (web != null && web.canGoBack()) web.goBack();
+                  else finish();
+              }
+
+              private void registrarAtras() {
+                  getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                      android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::atras);
+              }
+
+              @Override
+              @SuppressWarnings("deprecation")
+              public void onBackPressed() { atras(); }
+
+              @Override
+              protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+
+              @Override
+              protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+
+              @Override
+              protected void onSaveInstanceState(Bundle out) {
+                  super.onSaveInstanceState(out);
+                  if (web != null) web.saveState(out);
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (tts != null) tts.shutdown();
+                  if (web != null) web.destroy();
+                  super.onDestroy();
+              }
+
+              /* Voz para leer las cartas (la voz del navegador no siempre existe dentro de una app). */
+              public class Voz {
+                  @JavascriptInterface
+                  public void speak(String t) { hablar(t, 1f, 1f); }
+
+                  @JavascriptInterface
+                  public void hablar(String t, float tono, float velocidad) {
+                      if (tts == null || t == null) return;
+                      tts.setPitch(Math.max(0.1f, tono));
+                      tts.setSpeechRate(Math.max(0.3f, velocidad));
+                      tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "c2");
+                  }
+
+                  @JavascriptInterface
+                  public void callar() { if (tts != null) tts.stop(); }
+              }
+
+              /* Copiar y compartir (WhatsApp, etc.) */
+              public class Puente {
+                  @JavascriptInterface
+                  public void copiar(final String t) {
+                      runOnUiThread(() -> {
+                          ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                          if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Oh... Cañamos...!", t));
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void compartir(final String t) {
+                      runOnUiThread(() -> {
+                          Intent i = new Intent(Intent.ACTION_SEND);
+                          i.setType("text/plain");
+                          i.putExtra(Intent.EXTRA_TEXT, t);
+                          try { startActivity(Intent.createChooser(i, "Compartir")); } catch (Exception e) { }
+                      });
+                  }
+              }
+          }
+          EOF
+
+          cat > $P/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Oh... Cañamos...!</string>
+          </resources>
+          EOF
+
+          cat > $P/res/values/colors.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="fondo">#03040B</color>
+          </resources>
+          EOF
+
+          cat > $P/res/values/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Tema" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/fondo</item>
+                  <item name="android:statusBarColor">@color/fondo</item>
+                  <item name="android:navigationBarColor">@color/fondo</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > $P/res/values-v31/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Tema" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/fondo</item>
+                  <item name="android:statusBarColor">@color/fondo</item>
+                  <item name="android:navigationBarColor">@color/fondo</item>
+                  <item name="android:windowSplashScreenBackground">@color/fondo</item>
+              </style>
+          </resources>
+          EOF
+
+          # Android 15: la app no se dibuja debajo de la barra de estado ni de los botones del celular
+          cat > $P/res/values-v35/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Tema" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/fondo</item>
+                  <item name="android:statusBarColor">@color/fondo</item>
+                  <item name="android:navigationBarColor">@color/fondo</item>
+                  <item name="android:windowSplashScreenBackground">@color/fondo</item>
+                  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+              </style>
+          </resources>
+          EOF
+
+          # Ícono: el mismo de la página (icons/)
+          cp icons/icono-maskable-512.png $P/res/drawable-nodpi/icono_app.png
+          cp icons/icono-192.png $P/res/mipmap-xxxhdpi/ic_launcher.png
+          cat > $P/res/drawable/icono_frente.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <inset xmlns:android="http://schemas.android.com/apk/res/android"
+              android:drawable="@drawable/icono_app"
+              android:inset="9dp" />
+          EOF
+          cat > $P/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/fondo" />
+              <foreground android:drawable="@drawable/icono_frente" />
+          </adaptive-icon>
+          EOF
+
+      - name: Copiar el juego dentro de la app
+        run: |
+          W=android/app/src/main/assets/www
+          cp -r index.html privacidad.html manifest.json css js fonts img icons $W/
+          echo "Archivos del juego dentro del APK:"; du -sh $W
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LaPrevia-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publicar en Releases (enlace de descarga)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk LaPrevia.apk
+          if [ "$FIRMA" = "propia" ]; then
+            NOTAS="Descarga LaPrevia.apk y ábrelo en tu celular Android. Si ya tienes la app, se actualiza encima sin perder tus jugadores."
+          else
+            NOTAS="Descarga LaPrevia.apk y ábrelo en tu celular Android. Si ya tenías una versión anterior, desinstálala antes de instalar esta."
+          fi
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk LaPrevia.apk --target "$GITHUB_SHA" --title "Oh... Cañamos...! para Android (v2.$GITHUB_RUN_NUMBER)" --notes "$NOTAS" --latest
