@@ -1,21 +1,18 @@
 /* =====================================================================
    CUENTAS · inicio de sesión, tiempo de acceso y panel de administrador
-   Usa la MISMA base de datos y las mismas cuentas de la versión 1:
-   Firebase «la-previa-6645c» (acceso/cuentas, ocultos, pedidos, códigos…)
+   Base de datos propia de la versión 3 (app nueva):
+   Firebase «previaor» (acceso/cuentas, ocultos, pedidos, códigos…)
    ===================================================================== */
 "use strict";
 
-/* Usuarios fijos (sha256 de "laprevia|usuario|PIN" : sexo : admin) */
+/* Usuarios fijos (sha256 de "laprevia|usuario|PIN" : sexo : admin). Los demás se crean desde el panel. */
 const USUARIOS = [
-  "70159b268e978b50f7e99d1fd22c257b1d95448c999df61ec1274bf3c7b16e09:m:admin", // zeus (super administrador)
-  "71fce30ac8b7500fd682b18bc771218ee685d583b3139c27c6572521fc912581:f",       // hera
-  "36d73f4ee0677f6520f2dabf8022656bec26e6486310fe22246f4d3e3b559053:f",       // eris
-  "821ff580d0a992da5502fc8cae49d02a5b60220d0b2a1d99bb94f63c11985770:m"        // ares
+  "092fc9aacc181e45b05a71f097b04e628373cebd9dbee63e21cdef29ed75dd43:m:admin"  // zeus (super administrador)
 ];
-const RESERVADOS = ["zeus", "hera", "eris", "ares"];
-const DB_URL = "https://la-previa-6645c-default-rtdb.firebaseio.com";
+const RESERVADOS = ["zeus", "hera", "eris", "ares"]; // nombres que nadie puede registrar
+const DB_URL = "https://previaor-default-rtdb.firebaseio.com";
 /* Clave web de Firebase (Configuración del proyecto → General). Si la dejas vacía, el panel la pide una vez. */
-const FIREBASE_API_KEY = "";
+const FIREBASE_API_KEY = "AIzaSyCTDigs9Ht8WsYnKCJXZg7pd4iqez3MU2w";
 const PLANES = [[1, "1 día"], [3, "3 días"], [7, "1 semana"], [14, "2 semanas"], [30, "1 mes"], [90, "3 meses"], [180, "6 meses"], [365, "1 año"]];
 const TS = { ".sv": "timestamp" }, INC = { ".sv": { increment: 1 } };
 const EN_PLAY = location.protocol === "file:" && /(^|[?&])tienda=play(&|$)/.test(location.search);

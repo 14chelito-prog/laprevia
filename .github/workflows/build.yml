@@ -52,7 +52,7 @@ jobs:
       - name: Crear proyecto Android
         run: |
           P=android/app/src/main
-          mkdir -p $P/java/com/laprevia/juegos $P/assets/www $P/res/values $P/res/values-v31 $P/res/values-v35 \
+          mkdir -p $P/java/com/canamos/or $P/assets/www $P/res/values $P/res/values-v31 $P/res/values-v35 \
                    $P/res/drawable $P/res/drawable-nodpi $P/res/mipmap-anydpi-v26 $P/res/mipmap-xxxhdpi
 
           cat > android/settings.gradle <<'EOF'
@@ -80,10 +80,10 @@ jobs:
           plugins { id 'com.android.application' }
 
           android {
-              namespace 'com.laprevia.juegos'
+              namespace 'com.canamos.or'
               compileSdk 35
               defaultConfig {
-                  applicationId "com.laprevia.juegos"
+                  applicationId "com.canamos.or"
                   minSdk 24
                   targetSdk 35
                   versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
@@ -151,8 +151,8 @@ jobs:
           </manifest>
           EOF
 
-          cat > $P/java/com/laprevia/juegos/MainActivity.java <<'EOF'
-          package com.laprevia.juegos;
+          cat > $P/java/com/canamos/or/MainActivity.java <<'EOF'
+          package com.canamos.or;
 
           import android.Manifest;
           import android.app.Activity;
@@ -357,7 +357,7 @@ jobs:
           cat > $P/res/values/strings.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="app_name">Oh... Cañamos...!</string>
+              <string name="app_name">Oh! Cañamos!</string>
           </resources>
           EOF
 
@@ -452,4 +452,4 @@ jobs:
             NOTAS="Descarga LaPrevia.apk y ábrelo en tu celular Android. Si ya tenías una versión anterior, desinstálala antes de instalar esta."
           fi
           gh release delete apk --yes --cleanup-tag || true
-          gh release create apk LaPrevia.apk --target "$GITHUB_SHA" --title "Oh... Cañamos...! para Android (v2.$GITHUB_RUN_NUMBER)" --notes "$NOTAS" --latest
+          gh release create apk LaPrevia.apk --target "$GITHUB_SHA" --title "Oh... Cañamos...! para Android (v3.$GITHUB_RUN_NUMBER)" --notes "$NOTAS" --latest

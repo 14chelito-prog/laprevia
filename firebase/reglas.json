@@ -1,0 +1,66 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "acceso": {
+      ".read": "auth != null && auth.uid === 'UID_DEL_ADMIN'",
+      ".write": "auth != null && auth.uid === 'UID_DEL_ADMIN'",
+      "cuentas": {
+        "$u": {
+          ".read": true,
+          ".write": "!data.exists() && $u.matches(/^[a-z0-9_-]{4,20}$/) && newData.child('h').isString() && newData.child('pausa').val() === false && newData.child('juegos').val() === 'todos' && !newData.child('inicio').exists() && newData.child('codigo').isString() && root.child('acceso/codigos/' + newData.child('codigo').val() + '/activo').val() === true && newData.child('dias').val() === root.child('acceso/codigos/' + newData.child('codigo').val() + '/dias').val()",
+          "inicio": {
+            ".write": "!data.exists() && data.parent().child('h').exists() && newData.val() === now"
+          }
+        }
+      },
+      "codigos": {
+        "$c": {
+          ".read": true,
+          "usados": {
+            "$u": {
+              ".write": "!data.exists() && newData.val() === true && root.child('acceso/codigos/' + $c + '/activo').val() === true"
+            }
+          }
+        }
+      },
+      "solicitudes": {
+        "$u": {
+          ".write": "newData.exists() && $u.matches(/^[a-z0-9_-]{4,20}$/) && !root.child('acceso/cuentas/' + $u).exists() && (!data.exists() || data.child('h').val() === newData.child('h').val())",
+          ".validate": "newData.child('h').isString() && newData.child('dias').isNumber() && newData.child('msg').isString() && newData.child('msg').val().length <= 140"
+        }
+      },
+      "pedidos": {
+        "$u": {
+          ".write": "newData.exists() && root.child('acceso/cuentas/' + $u).exists() && (newData.child('tipo').val() === 'tiempo' || newData.child('tipo').val() === 'borrar')",
+          ".validate": "newData.child('dias').isNumber() && newData.child('msg').isString() && newData.child('msg').val().length <= 160"
+        }
+      },
+      "stats": {
+        "$u": {
+          ".write": "newData.exists() && $u.matches(/^[a-z0-9_-]{1,20}$/)"
+        }
+      },
+      "cerrar": {
+        "$u": {
+          ".read": true
+        }
+      },
+      "ocultos": {
+        ".read": true
+      },
+      "pagos": {
+        ".read": true
+      },
+      "anuncio": {
+        ".read": true
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 /* Service worker de «Oh... Cañamos...!» v2: guarda el juego en el celular para que abra sin internet.
    Cuando hagas cambios grandes, sube el número de VERSION (canamos-v2-2, canamos-v2-3…). */
-const VERSION = "canamos-v3-1";
+const VERSION = "canamos-v3-2";
 const BASE = ["./", "index.html", "css/estilo.css", "css/plata.css", "css/carta.css", "manifest.json",
   "js/datos/catalogo.js", "js/datos/frases.js", "js/datos/cartas.js", "js/nucleo.js", "js/efectos.js", "js/interfaz.js", "js/cuentas.js", "js/distancia.js",
   "js/juegos/confesiones.js", "js/juegos/retos.js", "js/juegos/azar.js", "js/juegos/barajas.js", "js/juegos/rapidos.js", "js/juegos/adivina.js", "js/juegos/pareja.js", "js/juegos/extras.js", "js/arranque.js", "js/previo.js",

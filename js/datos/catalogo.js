@@ -113,11 +113,11 @@ const EXTRAS = [
    apk:  enlace directo al APK de GitHub, por ejemplo
          https://github.com/TU_USUARIO/TU_REPOSITORIO/releases/download/apk/LaPrevia.apk
    play: enlace de Google Play cuando la app ya esté publicada, por ejemplo
-         https://play.google.com/store/apps/details?id=com.laprevia.juegos
+         https://play.google.com/store/apps/details?id=com.canamos.or
    web:  tu dirección de Vercel (la usa el APK para invitar a jugar a distancia), por ejemplo
          https://tu-proyecto.vercel.app/ */
 const DESCARGAS = {
-  apk: "",
+  apk: "https://github.com/14chelito-prog/laprevia/releases/download/apk/LaPrevia.apk",
   play: "",
-  web: ""
+  web: "https://laprevia-sandy.vercel.app/"
 };

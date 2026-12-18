@@ -14,6 +14,19 @@ Se reorganizó y animó la presentación **sin tocar** juegos, preguntas, cartas
 - **Admin:** panel animado y más seguro (ver «Seguridad»).
 - Respeta «reducir movimiento» del celular o la computadora.
 
+## Configuración de esta app
+
+Esta versión es una app aparte de la anterior: tiene su propia base de datos, sus propias cuentas y su propio paquete de Android.
+
+| Qué | Dónde |
+|---|---|
+| Base de datos | Firebase, proyecto `previaor` · `https://previaor-default-rtdb.firebaseio.com` |
+| Reglas de la base | `firebase/reglas.json`. Antes de pegarlas en Firebase, cambia `UID_DEL_ADMIN` (2 veces) por el UID del usuario admin de Authentication |
+| Página | https://laprevia-sandy.vercel.app (Vercel publica sola cada cambio en `main`) |
+| APK | Releases → `LaPrevia.apk` · paquete `com.canamos.or` · nombre en el celular «Oh! Cañamos!» |
+| Super admin del juego | Usuario `zeus`. Su PIN no se guarda: en `js/cuentas.js` solo está su hash |
+| Panel admin | Pide el correo y la contraseña del usuario de Firebase Authentication |
+
 ## Cómo está organizado
 
 ```
@@ -31,6 +44,7 @@ js/cuentas.js         Inicio de sesión, cuentas de Firebase y panel de administ
 js/distancia.js       Juego a distancia en tiempo real (salas con código de 4 letras)
 js/juegos/*.js        Cada categoría con sus juegos
 js/arranque.js        Arranque de la app
+firebase/reglas.json  Reglas de seguridad de la base de datos (se pegan a mano en Firebase)
 img/                  juegos/ (una foto por juego), fondos/ (fondo suave de cada juego), categorias/, extra/, carnaval/
 fonts/  icons/        Letras (incluida Playfair Display, licencia OFL) e íconos de instalación de la app (no dependen de internet)
 sw.js  manifest.json  Para instalarla en el celular y que abra sin internet
@@ -75,7 +89,7 @@ Cada vez que subes cambios a GitHub, **Actions → Construir APK** arma el APK c
 - No crea nada para Google Play.
 - **Firma:** si creas los 4 secretos (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) en *Settings → Secrets and variables → Actions*, cada APK nuevo se instala encima del anterior sin perder los jugadores. Sin secretos, el APK funciona igual, pero para actualizar hay que desinstalar primero.
 - Si GitHub dice que no tiene permiso para publicar: *Settings → Actions → General → Workflow permissions → Read and write*.
-- La primera vez, desinstala la app vieja (v1) antes de instalar la v2.
+- La versión 3 usa el paquete `com.canamos.or`, así que se instala como una app aparte de la anterior.
 
 ## Seguridad
 
@@ -93,5 +107,4 @@ Cada vez que subes cambios a GitHub, **Actions → Construir APK** arma el APK c
 
 ## Más adelante, para Google Play (todavía no)
 
-- Completa en `privacidad.html` tu nombre y correo de contacto (busca `TU_NOMBRE_O_EMPRESA` y `TU_CORREO_DE_CONTACTO`).
 - Habrá que agregar al `build.yml` el paquete AAB y abrir la app con `?tienda=play` (oculta precios y QR).
