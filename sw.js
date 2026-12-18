@@ -1,6 +1,6 @@
 /* Service worker de «Oh... Cañamos...!» v2: guarda el juego en el celular para que abra sin internet.
    Cuando hagas cambios grandes, sube el número de VERSION (canamos-v2-2, canamos-v2-3…). */
-const VERSION = "canamos-v3-2";
+const VERSION = "canamos-v3-3";
 const BASE = ["./", "index.html", "css/estilo.css", "css/plata.css", "css/carta.css", "manifest.json",
   "js/datos/catalogo.js", "js/datos/frases.js", "js/datos/cartas.js", "js/nucleo.js", "js/efectos.js", "js/interfaz.js", "js/cuentas.js", "js/distancia.js",
   "js/juegos/confesiones.js", "js/juegos/retos.js", "js/juegos/azar.js", "js/juegos/barajas.js", "js/juegos/rapidos.js", "js/juegos/adivina.js", "js/juegos/pareja.js", "js/juegos/extras.js", "js/arranque.js", "js/previo.js",
@@ -12,7 +12,8 @@ self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return; // Firebase y lo externo van siempre por internet
-  if (/\.(webp|png|jpg|woff2)$/.test(u.pathname)) { // imágenes y letras: primero la copia guardada
+  if (/\.(mp4|webm)$/.test(u.pathname)) return; // el video se pide por partes: lo maneja el navegador
+  if (/\.(webp|png|jpe?g|woff2)$/.test(u.pathname)) { // imágenes y letras: primero la copia guardada
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) { const c = res.clone(); caches.open(VERSION).then(x => x.put(e.request, c)); } return res; })));
     return;
   }

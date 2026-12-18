@@ -45,7 +45,8 @@ js/distancia.js       Juego a distancia en tiempo real (salas con código de 4 l
 js/juegos/*.js        Cada categoría con sus juegos
 js/arranque.js        Arranque de la app
 firebase/reglas.json  Reglas de seguridad de la base de datos (se pegan a mano en Firebase)
-img/                  juegos/ (una foto por juego), fondos/ (fondo suave de cada juego), categorias/, extra/, carnaval/
+img/                  juegos/ (una foto por juego), fondos-juego/ (fotos de fondo: grupo y pareja), personajes/ (figuras recortadas de la ruleta), fondo-h.jpg y fondo-v.jpg (inicio de sesión), categorias/, extra/, carnaval/
+video/                inicio.mp4 e inicio.webm: video de fondo del inicio de sesión (sin sonido)
 fonts/  icons/        Letras (incluida Playfair Display, licencia OFL) e íconos de instalación de la app (no dependen de internet)
 sw.js  manifest.json  Para instalarla en el celular y que abra sin internet
 .github/workflows/build.yml  Arma la app de Android (APK) en GitHub

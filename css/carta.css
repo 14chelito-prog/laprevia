@@ -146,14 +146,16 @@ html.claro .rd-it .rd-foto{box-shadow:0 14px 30px rgba(60,44,28,.2)}
 .rd-it .rd-nom small{display:block;margin-top:3px;font:700 10.5px var(--f-ui);letter-spacing:1.6px;text-transform:uppercase;color:var(--tx3)}
 .rd-it .rd-linea{position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px;background:var(--c);transform:scaleX(var(--lin,0));transform-origin:left;transition:transform .5s var(--ease)}
 .rd-it.on .rd-foto{outline:1px solid color-mix(in srgb,var(--tx) 30%,transparent);outline-offset:4px}
-/* El mazo del centro de la mesa: dorso de un personaje que cambia con cada giro */
-.rd-mazo{position:absolute;left:var(--cx,50%);top:var(--cy,30%);width:var(--mw,calc(var(--r,200px) * .46));aspect-ratio:2/3;transform:translate(-50%,-50%);pointer-events:none}
-.rd-mazo i{position:absolute;inset:0;border-radius:10px;background:var(--bg2) var(--dorso) center/cover no-repeat;box-shadow:0 12px 30px rgba(0,0,0,.5);transition:opacity .7s ease}
-.rd-mazo i:nth-child(1){transform:rotate(-7deg) translate(-6%,2%);opacity:.5}
-.rd-mazo i:nth-child(2){transform:rotate(5deg) translate(5%,1%);opacity:.7}
-.rd-mazo i:nth-child(3){transform:none}
-.rd-mazo.cambia i:nth-child(3){animation:mazoGira .7s var(--ease)}
-@keyframes mazoGira{0%{transform:rotate(0)}40%{transform:rotate(-14deg) translateY(-4%) scale(1.04)}100%{transform:none}}
+/* Centro de la mesa: el personaje recortado, sin carta, con un filo de luz que sigue su silueta */
+.rd-mazo{position:absolute;left:var(--fx,50%);top:var(--fy,60%);width:calc(var(--fh,300px) * .5);height:var(--fh,300px);transform:translate(-50%,-100%);pointer-events:none}
+.rd-mazo::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-4%;height:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+.rd-mazo img{position:absolute;z-index:1;left:50%;bottom:0;height:100%;width:auto;max-width:none;opacity:0;transform:translateX(-50%);
+  filter:drop-shadow(0 0 1px rgba(255,241,218,.95)) drop-shadow(0 0 12px rgba(216,178,110,.42)) drop-shadow(0 18px 22px rgba(0,0,0,.55));
+  transition:opacity .5s ease,transform .7s var(--ease)}
+.rd-mazo img.on{opacity:1}
+.rd-mazo img.entra{transition:none;transform:translateX(-50%) translateY(16px) scale(.95)}
+html.claro .rd-mazo img{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 14px 18px rgba(60,44,28,.35))}
+html.android .rd-mazo img{filter:drop-shadow(0 0 1px rgba(255,241,218,.9)) drop-shadow(0 12px 14px rgba(0,0,0,.5))}
 /* Puntos indicadores */
 .rd-puntos{position:absolute;z-index:3;display:flex;gap:4px;left:50%;bottom:10px;transform:translateX(-50%)}
 .rd-puntos button{width:22px;height:22px;display:grid;place-items:center;border-radius:50%}
@@ -330,7 +332,8 @@ html.claro .res-pct{color:var(--vino)}
 .c-quien{color:var(--tx2)}
 .carta.anim{animation:cartaEntra .5s var(--ease) both}
 @keyframes cartaEntra{from{opacity:0;transform:translateY(10px)}}
-:is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){width:clamp(240px,calc((100svh - 350px) * .7),min(100%,400px));margin-inline:auto;aspect-ratio:2/3;min-height:auto;overflow:visible;padding:17% 13% 15%;border:0;border-radius:4.5%/3%;
+/* --cw es el ancho de la carta: lo ajusta ajustarCarta() (efectos.js) según el espacio libre; este valor es solo el inicial */
+:is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){--cw:clamp(240px,calc((100svh - 350px) * .667),min(calc(100vw - 32px),400px));width:var(--cw);margin-inline:auto;aspect-ratio:2/3;min-height:0;overflow:visible;padding:calc(var(--cw) * .17) calc(var(--cw) * .12) calc(var(--cw) * .15);border:0;border-radius:4.5%/3%;
   background:radial-gradient(60% 46% at 50% 50%,rgba(6,5,4,.42),transparent 100%),var(--cara) center/100% 100% no-repeat,#120f0d;color:#f7efe3;
   box-shadow:0 26px 56px rgba(0,0,0,.5);transform-style:preserve-3d;backface-visibility:hidden}
 html.claro :is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){box-shadow:0 22px 44px rgba(60,44,28,.28)}
@@ -339,20 +342,41 @@ html.claro :is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){box
 #escena .carta[data-marco="hielo"]{--cara:url("../img/carnaval/cara_hielo.webp")}
 #escena .carta[data-marco="pareja"]{--cara:url("../img/carnaval/cara_pareja.webp")}
 #escena .carta[data-marco="rayos"]{--cara:url("../img/carnaval/cara_rayos.webp")}
-:is(#escena .carta,.carta.fx-descarta)[data-marco]:has(.opciones,input,textarea,.lista-sel,.fila-btn,canvas){aspect-ratio:auto;width:min(100%,540px);padding:12% 8% 10%}
+/* Cartas para responder (trivias, opciones, campos, dibujo): panel ancho y legible; la imagen va de fondo sin estirarse */
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel{width:min(100%,560px);aspect-ratio:auto;min-height:0;padding:20px 20px 18px;border:1px solid rgba(240,226,204,.2);border-radius:22px;
+  background:linear-gradient(180deg,rgba(12,10,9,.7),rgba(12,10,9,.88) 50%,rgba(12,10,9,.93)),var(--cara) center 30%/cover no-repeat,#120f0d}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .c-txt{font-size:clamp(19px,calc(1.6vw + 11px),27px);line-height:1.25;margin:2px 0}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .c-txt.largo{font-size:clamp(17px,calc(1vw + 11px),22px)}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .c-sub{font-size:14.5px;line-height:1.4}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opciones{gap:9px;margin-top:12px}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion{min-height:48px;padding:10px 14px;border-radius:14px;font:600 16px/1.3 var(--f-ui);text-align:left;background:rgba(10,8,6,.55);border:1px solid rgba(247,239,227,.24);color:#f7efe3}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion .let{width:30px;height:30px;border-radius:9px;background:rgba(240,226,204,.08);border:1px solid rgba(240,226,204,.45);color:#f0e2cc}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion:disabled{opacity:.62}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion.bien{opacity:1;background:rgba(63,157,102,.38);border-color:#8fd1a6;color:#fff}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion.bien .let{background:#3f9d66;border-color:#8fd1a6;color:#fff}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion.mal{opacity:1;background:rgba(185,67,82,.36);border-color:#e2707a;color:#fff}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].c-panel .opcion.mal .let{background:#b94352;border-color:#e2707a;color:#fff}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].f-trivia{width:min(100%,540px);margin-inline:auto;padding:26px 22px 22px}
+/* Trivia futbolera: la pregunta con letra grande (no depende del ancho de las cartas con marco) */
+:is(#escena .carta,.carta.fx-descarta)[data-marco].f-trivia .c-txt{font-size:clamp(19px,calc(1.6vw + 11px),25px);line-height:1.28;text-shadow:none}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].f-trivia .c-sub{font-size:14px;line-height:1.35}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].f-trivia .opcion.bien{background:rgba(23,160,90,.34);color:#fff}
+:is(#escena .carta,.carta.fx-descarta)[data-marco].f-trivia .opcion.mal{background:rgba(224,52,77,.32);color:#fff}
+/* Si aun con la letra mínima el contenido no entra, la carta crece (caso raro) */
+:is(#escena .carta,.carta.fx-descarta)[data-marco].crece:not(.f-trivia){aspect-ratio:auto;min-height:calc(var(--cw) * 1.5)}
 :is(#escena .carta,.carta.fx-descarta)[data-marco] :is(.c-txt,.c-sub,.c-quien){color:#f7efe3;text-shadow:0 1px 12px rgba(0,0,0,.65)}
-:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt{font-size:clamp(21px,5.6vw,29px);line-height:1.25}
-:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt.largo{font-size:clamp(17px,4.4vw,22px)}
-:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt.gigante{font-size:clamp(34px,10vw,58px)}
-:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-sub{color:rgba(247,239,227,.82);font-size:14.5px}
+:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt{font-size:clamp(16px,calc(var(--cw) * .096),34px);line-height:1.22}
+:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt.largo{font-size:clamp(15px,calc(var(--cw) * .076),27px)}
+:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-txt.gigante{font-size:clamp(28px,calc(var(--cw) * .15),58px)}
+:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-sub{color:rgba(247,239,227,.82);font-size:clamp(13px,calc(var(--cw) * .05),17px)}
 :is(#escena .carta,.carta.fx-descarta)[data-marco] .c-tipo{color:#f7efe3;border-color:rgba(247,239,227,.55);background:rgba(10,8,6,.38)}
 :is(#escena .carta,.carta.fx-descarta)[data-marco] .c-niv{background:rgba(10,8,6,.38);border-color:var(--sc);color:var(--sc)}
 :is(#escena .carta,.carta.fx-descarta)[data-marco] .opcion{background:rgba(10,8,6,.5);border-color:rgba(247,239,227,.25);color:#f7efe3}
 :is(#escena .carta,.carta.fx-descarta)[data-marco] .c-niv.niv-suave{--sc:#bfe8e2}:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-niv.niv-picante{--sc:#f0cf8e}:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-niv.niv-extremo{--sc:#f2a4ab}:is(#escena .carta,.carta.fx-descarta)[data-marco] .c-niv.niv-hot{--sc:#f5b2db}
 /* Boca abajo: las cartas «vacías» muestran el dorso con el personaje */
-:is(#escena .carta,.carta.fx-descarta).vacia[data-marco]:not(.f-trivia){justify-content:flex-end;padding:8% 9% 9%;
+:is(#escena .carta,.carta.fx-descarta).vacia[data-marco]:not(.f-trivia){justify-content:flex-end;padding:calc(var(--cw) * .08) calc(var(--cw) * .09) calc(var(--cw) * .09);
   background:linear-gradient(180deg,transparent 45%,rgba(8,6,5,.88) 82%),var(--dorso) center/cover no-repeat,#120f0d}
-:is(#escena .carta,.carta.fx-descarta).vacia[data-marco] .c-txt{font-size:clamp(18px,4.8vw,23px);color:#f7efe3}
+:is(#escena .carta,.carta.fx-descarta).vacia[data-marco] .c-txt{font-size:clamp(16px,calc(var(--cw) * .062),23px);color:#f7efe3}
 :is(#escena .carta,.carta.fx-descarta).vacia[data-marco] .c-tipo{align-self:center}
 :is(#escena .carta,.carta.fx-descarta).vacia[data-marco] .c-head{order:-1;margin-top:auto}
 /* Deslizar sí/no (Yo nunca, etc.): se mantiene la lógica, solo cambia el color del borde */
@@ -370,8 +394,12 @@ html.claro .carta:not([data-marco]){background:#fffdf9}
    ===================================================================== */
 #juego{background:var(--bg0);animation:juegoEntra .4s var(--ease) both}
 @keyframes juegoEntra{from{opacity:0;transform:translateY(14px)}}
-.j-bg{opacity:.5}
-.j-bg::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg0) 55%,transparent),var(--bg0) 70%)!important}
+/* Fondo del juego: foto de la previa, oscurecida para que las cartas se lean; se acerca muy despacio */
+.j-bg{opacity:.6;background-position:center 35%;transform:scale(1.04);animation:fondoJuego 26s ease-in-out infinite alternate}
+@keyframes fondoJuego{to{transform:scale(1.1) translateY(-1.5%)}}
+.j-bg::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg0) 34%,transparent),color-mix(in srgb,var(--bg0) 64%,transparent) 42%,color-mix(in srgb,var(--bg0) 88%,transparent))!important}
+html.android .j-bg{animation:none}
+#juego:has(.can) .j-bg{animation:none;transform:none}
 html.claro .j-bg{opacity:.35}
 .j-top{gap:6px;padding:calc(8px + var(--sat)) 10px 6px;border-bottom:1px solid var(--line)}
 .j-top .top-btn{font-size:11px;padding:0 10px;color:var(--tx2)}
@@ -496,7 +524,11 @@ html.claro #menu{background:var(--bg1);box-shadow:20px 0 60px rgba(60,44,28,.18)
 .login-box .campo span{color:#9a8f82}
 .login-box .campo input{color:#f3ece2;border-color:rgba(240,226,204,.22)}
 .login-box .b-play{background:#d8b26e;border-color:#d8b26e;color:#1a140d}
-.login-box .b-fant{color:#cbc0b2}
+/* El cuadro de inicio de sesión es oscuro en los dos temas: sus botones no heredan el color del tema claro. */
+#login .login-links{gap:10px;margin-top:14px}
+#login .login-links .btn{flex:1 1 130px;min-height:44px;padding:10px 8px;white-space:nowrap;border:1px solid rgba(240,226,204,.32);border-radius:999px;background:rgba(240,226,204,.07);color:#f3ece2;font:700 11.5px var(--f-ui);letter-spacing:1px;text-transform:uppercase}
+@media (hover:hover){#login .login-links .btn:hover{background:rgba(240,226,204,.15);border-color:rgba(216,178,110,.7);color:#fff}}
+#login .login-frase{text-shadow:none}
 .msg-error{color:#f0a0a8}
 .lg-ver{background:rgba(18,15,13,.9);border:1px solid rgba(240,226,204,.2);color:#f3ece2;box-shadow:none;font:700 11px var(--f-ui);letter-spacing:1.4px;text-transform:uppercase}
 .lg-ver::before{content:"";width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .35s}
@@ -505,6 +537,16 @@ html.claro #menu{background:var(--bg1);box-shadow:20px 0 60px rgba(60,44,28,.18)
 .login-box > :nth-child(2){animation-delay:.05s}.login-box > :nth-child(3){animation-delay:.1s}.login-box > :nth-child(4){animation-delay:.15s}.login-box > :nth-child(5){animation-delay:.2s}.login-box > :nth-child(6){animation-delay:.25s}.login-box > :nth-child(7){animation-delay:.3s}.login-box > :nth-child(8){animation-delay:.35s}
 @keyframes lgEntra{from{opacity:0;transform:translateY(12px)}}
 .login-box.sacude,.sacude{animation:sacude .45s}
+/* Video del inicio de sesión: encima de la foto, debajo del degradado */
+.login-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+.login-video.on{opacity:1}
+.login-video.on.apaga{opacity:0;transition-duration:.6s}
+#login.ver-foto .login-video{opacity:0}
+/* Celular (vertical): la escena nítida arriba a lo ancho; el video ocupa esa misma franja */
+@media (max-aspect-ratio:1/1){
+  .login-foto{background-size:100% auto;background-color:#0e0c0b}
+  .login-video{bottom:auto;height:auto;aspect-ratio:4/3;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
+}
 @keyframes sacude{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 
 /* =====================================================================
@@ -569,12 +611,12 @@ html.android .modal-box,html.android .top,html.android .vidrio{background:var(--
   .reveal{transition:opacity .2s!important}
   .fx-llega{opacity:1!important}
   .opcion::before{transition:none!important}
-  #juego,.modal-box,#menu,#menu > *{animation:none!important}
+  #juego,.modal-box,#menu,#menu > *,.j-bg{animation:none!important}
 }
 
 /* En pantallas táctiles la vista previa sale centrada encima del dedo */
 @media (hover:none){.reveal > i{left:0;transform:translate(-50%,-100%)}.reveal > b{left:calc(var(--rw) * -.5 + 12px);top:-44px}}
-@media (max-width:600px){:is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){aspect-ratio:5/7;width:clamp(250px,calc((100svh - 330px) * .714),100%)}.j-frase{min-height:0;font-size:15px}}
+@media (max-width:600px){:is(#escena .carta,.carta.fx-descarta)[data-marco]:not(.f-trivia){--cw:clamp(240px,calc((100svh - 330px) * .667),calc(100vw - 28px))}.j-frase{min-height:0;font-size:15px}}
 .adm-ini[title]{font-size:14px;text-transform:none;letter-spacing:0}
 .adm-card .ac-top{flex-wrap:wrap}.adm-card .ac-top > div{min-width:110px}
 @media (hover:none){.adm-nav button:not(.on):hover{background:transparent;border-color:transparent;transform:none}}

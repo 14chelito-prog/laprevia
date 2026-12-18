@@ -194,8 +194,11 @@ function rdMedir() {
     RD.geo = { iw, R, cx, cy, step, base: desk ? 0 : 90, dir: desk ? 1 : -1, desk };
     lado.style.setProperty("--iw", iw.toFixed(1) + "px"); lado.style.setProperty("--r", R.toFixed(1) + "px");
     lado.style.setProperty("--cx", cx.toFixed(1) + "px"); lado.style.setProperty("--cy", cy.toFixed(1) + "px");
-    const mw = desk ? R * .46 : Math.min(R * .46, Math.max(0, (cy - 66) / .78));
-    lado.style.setProperty("--mw", mw.toFixed(1) + "px"); $("#rdMazo").style.opacity = mw >= 56 ? "" : "0";
+    let fx = cx, fy, fh;
+    if (desk) { fy = cy + R * .52; fh = Math.min(R * 1.18, fy - 40); }
+    else { fy = cy + R - iw * .36 + iw * .08; fh = Math.min(330, R * 1.1, fy - 70); }
+    lado.style.setProperty("--fx", fx.toFixed(1) + "px"); lado.style.setProperty("--fy", fy.toFixed(1) + "px"); lado.style.setProperty("--fh", Math.max(0, fh).toFixed(1) + "px");
+    $("#rdMazo").style.display = fh >= 110 ? "" : "none";
     RD.paso = Math.round(vh * (desk ? .5 : .42));
     rd.style.height = (vh + (n - 1) * RD.paso) + "px";
     $("#rdPasos").innerHTML = Array.from({ length: n }, (_, i) => `<i style="top:${i * RD.paso}px"></i>`).join("");
@@ -244,7 +247,20 @@ function rdFondo() {
   const k = FX.dorsoAzar(RD.dorso); RD.dorso = k; const url = urlImg(FX.dorsoUrl(k)).replace(/"/g, "'");
   const sig = capas[RD.fondo = 1 - RD.fondo], vieja = capas[1 - RD.fondo];
   const img = new Image(); img.onload = img.onerror = () => { sig.style.setProperty("--img", url); sig.classList.add("on"); vieja.classList.remove("on"); }; img.src = FX.dorsoUrl(k);
-  const mz = $("#rdMazo"); if (mz) { const c = mz.lastElementChild; c.style.setProperty("--dorso", url); mz.children[0].style.setProperty("--dorso", url); mz.children[1].style.setProperty("--dorso", url); if (!FX.RM()) { mz.classList.remove("cambia"); void mz.offsetWidth; mz.classList.add("cambia"); } }
+  rdFigura(k);
+}
+/* Personaje recortado (img/personajes): se cruza con el anterior con una entrada corta */
+const FIGURAS = FX.DORSOS.filter(d => d !== "condor_foto");
+function rdFigura(k) {
+  const mz = $("#rdMazo"); if (!mz) return;
+  if (!FIGURAS.includes(k)) k = FIGURAS[rnd(FIGURAS.length)];
+  const [a, b] = mz.children, vieja = a.classList.contains("on") ? a : b, nueva = vieja === a ? b : a;
+  nueva.onload = () => {
+    nueva.classList.add("entra"); void nueva.offsetWidth;
+    nueva.classList.remove("entra"); nueva.classList.add("on"); vieja.classList.remove("on");
+  };
+  const src = `img/personajes/${k}.webp`;
+  if (nueva.getAttribute("src") === src && nueva.complete) nueva.onload(); else nueva.src = src;
 }
 /* Panel: solo nombre, frase corta, chips con datos (03 · ODÓMETRO) y «Jugar» */
 function rdPanel(it, anim = true) {

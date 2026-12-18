@@ -142,6 +142,29 @@ $("#lgForm").addEventListener("submit", async e => {
   const b = $("#lgBtn"); b.disabled = true; try { await entrar(u, pin); } catch (er) { lgError(er.message || "No se pudo entrar."); } finally { b.disabled = false; }
 });
 
+/* ---------- Video del inicio de sesión ----------
+   Entra encima de la foto cuando ya puede reproducirse sin cortes; al terminar se funde con la foto y vuelve a empezar.
+   Solo se descarga cuando se ve el inicio de sesión, y nunca con ahorro de datos o con movimiento reducido. */
+(function () {
+  const v = $("#lgVideo"), L = $("#login"); if (!v || !L) return;
+  const red = navigator.connection || {};
+  if (FX.RM() || red.saveData || /2g$/.test(red.effectiveType || "")) return;
+  let listo = false;
+  const visible = () => !L.hidden && !document.hidden;
+  const empezar = () => { if (!listo || !visible()) return; const p = v.play(); if (p && p.then) p.then(() => v.classList.add("on")).catch(() => {}); };
+  /* MP4 (H.264) para casi todos; WebM (VP9) para los navegadores que no leen MP4 */
+  const fuente = v.canPlayType('video/mp4; codecs="avc1.4D4028"') ? "video/inicio.mp4" : v.canPlayType('video/webm; codecs="vp9"') ? "video/inicio.webm" : "";
+  const cargar = () => { if (!fuente || v.getAttribute("src") || !visible()) return; v.src = fuente; v.load(); };
+  v.addEventListener("canplaythrough", () => { listo = true; empezar(); }, { once: true });
+  v.addEventListener("timeupdate", () => { if (v.duration && v.duration - v.currentTime < .7) v.classList.add("apaga"); });
+  v.addEventListener("ended", () => setTimeout(() => { v.currentTime = 0; v.classList.remove("apaga"); empezar(); }, 650));
+  v.addEventListener("error", () => v.classList.remove("on"));
+  const revisar = () => { if (visible()) { cargar(); empezar(); } else v.pause(); };
+  document.addEventListener("visibilitychange", revisar);
+  new MutationObserver(revisar).observe(L, { attributes: true, attributeFilter: ["hidden"] });
+  revisar();
+})();
+
 /* ---------- Código de prueba ---------- */
 $("#lgCodigo").onclick = () => {
   let sx = "m";

@@ -458,7 +458,7 @@ jobs:
       - name: Copiar el juego dentro de la app
         run: |
           W=android/app/src/main/assets/www
-          cp -r index.html privacidad.html manifest.json css js fonts img icons $W/
+          cp -r index.html privacidad.html manifest.json css js fonts img icons video $W/
           echo "Archivos del juego dentro del APK:"; du -sh $W
 
       - name: Compilar APK

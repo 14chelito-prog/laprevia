@@ -327,6 +327,9 @@ function waskaPendiente() {
 }
 function pararAlarmas() { M.alarmas.forEach(clearTimeout); M.alarmas = []; }
 
+/* Fondo de cada juego: fotos de la previa; los juegos de pareja usan las fotos de pareja */
+const FONDOS_JUEGO = { grupo: ["grupo-1", "grupo-2"], pareja: ["pareja-1", "pareja-2"] };
+const fondoJuego = info => `img/fondos-juego/${elegir(FONDOS_JUEGO[info.para === "pareja" || info.cat === "pareja" ? "pareja" : "grupo"])}.jpg`;
 function abrirJuego(id, o = {}) {
   const info = infoJuego(id), def = JUEGO[id]; if (!def) { toast("Este juego todavía no está disponible."); return; }
   if (window.puedeJugar && !puedeJugar(id)) { toast("Tu cuenta no tiene este juego. Pídeselo al administrador."); return; }
@@ -335,7 +338,7 @@ function abrirJuego(id, o = {}) {
   pararAlarmas(); M.id = id; M.def = def; M.info = info; M.secretos = {}; M.frase = fraseJuego(id);
   M.st = o.mirror ? {} : (def.inicio ? def.inicio() : {}); if (S.turno >= nJug()) S.turno = 0;
   const c = colorCat(info.cat), el = $("#juego");
-  el.hidden = false; el.style.setProperty("--c", c); el.style.setProperty("--img", urlImg(imgJuego(id))); el.style.setProperty("--fondo", urlImg(`img/fondos/${id}.webp`));
+  el.hidden = false; el.style.setProperty("--c", c); el.style.setProperty("--img", urlImg(imgJuego(id))); el.style.setProperty("--fondo", urlImg(fondoJuego(info)));
   el.innerHTML = `<div class="j-bg"></div>
    <header class="j-top">
      <button class="top-btn" data-motor="salir" aria-label="Volver al inicio">Volver</button>

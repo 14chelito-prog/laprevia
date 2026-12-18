@@ -178,7 +178,7 @@ const FX = (() => {
     if (RM() || !A || !B || !nodo.animate || !A.width || !B.width) return Promise.resolve();
     const P = medida === "a" ? B : A;
     nodo.classList.add("volador");
-    nodo.style.cssText += `;position:fixed;left:${P.left}px;top:${P.top}px;width:${P.width}px;height:${P.height}px;margin:0;z-index:${z};pointer-events:none;transform-origin:50% 50%;`;
+    nodo.style.cssText += `;--cw:${P.width}px;position:fixed;left:${P.left}px;top:${P.top}px;width:${P.width}px;height:${P.height}px;margin:0;z-index:${z};pointer-events:none;transform-origin:50% 50%;`;
     document.body.appendChild(nodo);
     const pc = { x: P.left + P.width / 2, y: P.top + P.height / 2 };
     const ca = { x: A.left + A.width / 2 - pc.x, y: A.top + A.height / 2 - pc.y }, cb = { x: B.left + B.width / 2 - pc.x, y: B.top + B.height / 2 - pc.y };
@@ -351,11 +351,60 @@ function decorar(previa) {
       $(".descarte", pilas).classList.toggle("vacia", !j);
     }
   }
+  $$(".carta[data-marco]", e).forEach(ajustarCarta);
   /* ¿Salió una carta nueva? */
   const nueva = $$(".carta.anim", e).find(c => !c.classList.contains("vacia") && !c.closest(".secreto-box"));
   const sigue = previa && $$("[data-clave]", e).some(x => x.dataset.clave === previa.clave);
   if (pilas && !pilas.hidden) { if (nueva) repartir(nueva, sigue ? null : previa); else if (previa && !sigue) repartir(null, previa); }
+  /* Pregunta nueva que quedó fuera de la vista (p. ej. debajo de la ruleta de Preguntados): se desliza hasta ella */
+  if (nueva && !sigue && nueva.matches(".c-panel,.f-trivia")) {
+    const r = nueva.getBoundingClientRect(), pie = $("#jPie"), fondo = pie ? pie.getBoundingClientRect().top : innerHeight;
+    if (r.bottom > fondo || r.top < 0) nueva.scrollIntoView({ block: "nearest", behavior: FX.RM() ? "auto" : "smooth" });
+  }
+  /* Ya respondió: que el botón para seguir quede a la vista */
+  const hecha = sigue && $(":is(.carta.c-panel,.carta.f-trivia) .opcion.bien", e);
+  if (hecha) {
+    const c = hecha.closest(".carta"), b = $$(".fila-btn", e).find(f => (c.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) && f.querySelector("button:not([disabled])"));
+    const pie = $("#jPie"), fondo = pie ? pie.getBoundingClientRect().top : innerHeight;
+    if (b && b.getBoundingClientRect().bottom > fondo) b.scrollIntoView({ block: "nearest", behavior: FX.RM() ? "auto" : "smooth" });
+  }
   decorarPuntajes(); decorarTest();
+}
+/* Cartas con marco: siempre con la proporción de su imagen (2:3), del tamaño que entra en la pantalla
+   y con la letra justa para que el texto se lea completo, sin estirar la imagen. */
+const CTL_CARTA = ".opciones,input,textarea,.lista-sel,.fila-btn,canvas";
+function ajustarCarta(c) {
+  if (!c.dataset.marco || c.classList.contains("f-trivia") || !c.isConnected || !c.parentElement) return;
+  const cuerpo = c.closest(".j-cuerpo"), anchoPadre = c.parentElement.clientWidth || 400;
+  c.classList.toggle("crece", false);
+  const letras = $$(".c-txt,.c-sub,.opcion", c); letras.forEach(x => { x.style.fontSize = ""; });
+  /* Cartas para responder: panel con su alto natural (estilo en carta.css) */
+  const panel = !!c.querySelector(CTL_CARTA);
+  c.classList.toggle("c-panel", panel);
+  if (panel) { c.style.setProperty("--cw", Math.min(560, anchoPadre) + "px"); return; }
+  /* Ancho: lo que permita el alto libre (lo de arriba y lo de abajo de la carta siguen a la vista) */
+  let w = Math.min(400, anchoPadre);
+  if (cuerpo) {
+    let top = 0, n = c; while (n && n !== cuerpo && cuerpo.contains(n)) { top += n.offsetTop; n = n.offsetParent; }
+    if (n === cuerpo) {
+      const debajo = Math.max(0, cuerpo.scrollHeight - (top + c.offsetHeight));
+      w = Math.min(w, (cuerpo.clientHeight - top - debajo - 12) / 1.5);
+    }
+  }
+  w = Math.round(Math.max(Math.min(240, anchoPadre), w));
+  c.style.setProperty("--cw", w + "px");
+  /* Letra: se achica de a poco hasta que todo entra dentro del marco */
+  const cs = getComputedStyle(c), libre = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const usado = () => { const h = [...c.children].filter(x => { const st = getComputedStyle(x); return st.display !== "none" && st.position !== "absolute" && st.position !== "fixed"; }); return h.length ? h[h.length - 1].offsetTop + h[h.length - 1].offsetHeight - h[0].offsetTop : 0; };
+  const base = letras.map(x => [x, parseFloat(getComputedStyle(x).fontSize) || 16, x.classList.contains("c-txt") ? 15 : 12]);
+  let k = 1;
+  for (let i = 0; i < 14 && usado() > libre + 1; i++) { k *= .93; base.forEach(([x, f, min]) => { x.style.fontSize = Math.max(min, f * k).toFixed(1) + "px"; }); }
+  c.classList.toggle("crece", usado() > libre + 1);
+}
+{
+  let t = 0; const todas = () => $$("#escena .carta[data-marco]").forEach(ajustarCarta);
+  addEventListener("resize", () => { clearTimeout(t); t = setTimeout(todas, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(todas);
 }
 {
   const _pintar = pintarEscena;
