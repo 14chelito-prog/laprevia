@@ -37,17 +37,50 @@ jobs:
       - name: Preparar versión y firma
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           echo "VERSION_CODE=$((2000 + GITHUB_RUN_NUMBER))" >> $GITHUB_ENV
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > $RUNNER_TEMP/firma.jks
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/firma.jks" >> $GITHUB_ENV
-            echo "FIRMA=propia" >> $GITHUB_ENV
-            echo "Firma propia lista: el APK se actualiza sin desinstalar."
-          else
+          if [ -z "$KEYSTORE_BASE64" ]; then
             echo "FIRMA=temporal" >> $GITHUB_ENV
             echo "Sin secretos de firma: se usa una firma temporal (para actualizar hay que desinstalar antes)."
+            exit 0
           fi
+          F=$RUNNER_TEMP/firma.jks
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$F" 2>/dev/null; then
+            echo "::error::KEYSTORE_BASE64 no es un texto base64 válido. Vuelve a copiarlo (paso F3)."
+            exit 1
+          fi
+          if ! keytool -J-Duser.language=en -list -v -keystore "$F" -storepass "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/lista.txt" 2>&1; then
+            echo "::error::La contraseña de KEYSTORE_PASSWORD no abre la firma, o KEYSTORE_BASE64 no es el archivo .jks."
+            exit 1
+          fi
+          CLAVES=$(awk -F': ' '/^Alias name:/{a=$2} /^Entry type: PrivateKeyEntry/{print a}' "$RUNNER_TEMP/lista.txt")
+          N=$(printf '%s\n' "$CLAVES" | grep -c . || true)
+          PEDIDO=$(printf '%s' "$KEY_ALIAS" | tr -d ' \t\r\n')
+          if [ "$PEDIDO" != "$KEY_ALIAS" ]; then echo "El secreto KEY_ALIAS tenía espacios o saltos de línea: se quitaron."; fi
+          ALIAS=$(printf '%s\n' "$CLAVES" | awk -v p="$PEDIDO" 'tolower($0) == tolower(p) { print; exit }')
+          if [ -z "$ALIAS" ]; then
+            if [ "$N" = "1" ]; then
+              ALIAS="$CLAVES"
+              echo "::warning::El secreto KEY_ALIAS no coincide con la firma; se usa el alias que trae la firma: $ALIAS"
+            elif [ "$N" = "0" ]; then
+              echo "::error::La firma no tiene ninguna clave privada. Créala de nuevo (paso F2)."
+              exit 1
+            else
+              echo "::error::KEY_ALIAS no coincide con ninguna clave de la firma. Alias dentro de la firma: $(echo $CLAVES)"
+              exit 1
+            fi
+          fi
+          # Las firmas PKCS12 (las que crea keytool hoy) usan para la clave la misma contraseña que el almacén.
+          if [ "$(head -c4 "$F" | od -An -tx1 | tr -d ' \n')" = "feedfeed" ]; then TIPO=jks; else TIPO=pkcs12; fi
+          {
+            echo "KEYSTORE_FILE=$F"
+            echo "FIRMA_ALIAS=$ALIAS"
+            echo "FIRMA_TIPO=$TIPO"
+            echo "FIRMA=propia"
+          } >> $GITHUB_ENV
+          echo "Firma propia lista ($TIPO): el APK se actualiza sin desinstalar."
 
       - name: Crear proyecto Android
         run: |
@@ -87,15 +120,15 @@ jobs:
                   minSdk 24
                   targetSdk 35
                   versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
-                  versionName "2." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+                  versionName "3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
               }
               if (System.getenv("KEYSTORE_FILE")) {
                   signingConfigs {
                       propia {
                           storeFile file(System.getenv("KEYSTORE_FILE"))
                           storePassword System.getenv("KEYSTORE_PASSWORD")
-                          keyAlias System.getenv("KEY_ALIAS")
-                          keyPassword System.getenv("KEY_PASSWORD")
+                          keyAlias System.getenv("FIRMA_ALIAS")
+                          keyPassword((System.getenv("FIRMA_TIPO") == "jks" && System.getenv("KEY_PASSWORD")) ? System.getenv("KEY_PASSWORD") : System.getenv("KEYSTORE_PASSWORD"))
                       }
                   }
               }
