@@ -176,7 +176,7 @@ function rdPintar(entra = true) {
   eje.insertAdjacentHTML("beforeend", RD.lista.map((it, i) => `<button class="rd-it" type="button" data-i="${i}" role="tab" aria-selected="false" aria-label="${esc(it.nombre)}" style="--c:${it.color};--img:${urlImg(it.img).replace(/"/g, "'")}"><span class="rd-foto"><span class="rd-velo"></span><span class="rd-linea"></span></span><span class="rd-nom">${esc(it.nombre)}<small>${esc(it.sub)}</small></span></button>`).join(""));
   RD.nodos = $$(".rd-it", eje);
   $("#rdPuntos").innerHTML = RD.lista.map((it, i) => `<button type="button" data-p="${i}" role="tab" aria-label="${esc(it.nombre)}"></button>`).join("");
-  $("#rdVolver").hidden = H.vista !== "juegos";
+  $("#rdVolver").hidden = $("#rdAtras").hidden = H.vista !== "juegos";
   RD.medida = ""; rdMedir(); RD.act = -1;
   RD.pv = rdProgreso(); RD.t0 = entra && !FX.RM() ? performance.now() : 0;
   rdPedir();
@@ -396,7 +396,7 @@ function iniciarRueda() {
   const st = $("#rdStage"); if (!st) return;
   $("#pnJugar").onclick = () => { const it = RD.lista[RD.act]; if (!it) return; sfx("click"); if (it.tipo === "cat") verJuegos(it.id, 0); else abrirDesdeInicio(it.id); };
   $("#pnFav").onclick = () => { const it = RD.lista[RD.act]; if (!it || it.tipo !== "juego") return; alternarFav(it.id, $(".rd-it.on .rd-foto")); rdPanel(it, false); };
-  $("#rdVolver").onclick = () => { sfx("click"); verCategorias(); };
+  $("#rdVolver").onclick = $("#rdAtras").onclick = () => { sfx("click"); verCategorias(); };
   $("#lcArriba").onclick = () => window.scrollTo({ top: 0, behavior: FX.RM() ? "auto" : "smooth" });
   /* Deslizar el dedo hacia los lados gira la mesa */
   let sx = 0, sy = 0, pid = null;
@@ -454,9 +454,9 @@ function abrirMenu() {
       privacidad: () => window.open("privacidad.html", "_blank", "noopener"), salir: () => window.cerrarSesion && cerrarSesion() }[m] || (() => {}))();
   });
 }
-/* Ajustes: interruptores (sonido, vibración, voz, jerga, Waska, sin alcohol, modo Android y tema claro) */
+/* Ajustes: interruptores (sonido, vibración, voz, jerga, Waska, sin alcohol, modo Android y tema azul marino) */
 function abrirAjustes() {
-  const T = [["sonido", "Sonidos"], ["vibra", "Vibración"], ["voz", "Leer cartas en voz alta"], ["jerga", "Jerga boliviana"], ["waska", "Alertas Waska (reglas sorpresa)"], ["sinalc", "Modo sin alcohol"], ["android", "Modo Android (más fluido)"], ["claro", "Tema claro"]];
+  const T = [["sonido", "Sonidos"], ["vibra", "Vibración"], ["voz", "Leer cartas en voz alta"], ["jerga", "Jerga boliviana"], ["waska", "Alertas Waska (reglas sorpresa)"], ["sinalc", "Modo sin alcohol"], ["android", "Modo Android (más fluido)"], ["marino", "Tema azul marino"]];
   const on = k => k === "sinalc" ? !!S.sinAlcohol : !!S.opt[k];
   const m = modal({ titulo: "Ajustes", sub: fraseDe(FRASES.titulos.ajustes.filter(t => t !== "Ajustes")), color: "#d8b26e",
     cuerpo: `<div class="menu-grupo" style="margin:0">${T.map(([k, l]) => `<button class="mi" data-o="${k}" role="switch" aria-checked="${on(k)}"><span>${l}</span><i class="tg ${on(k) ? "on" : ""}"></i></button>`).join("")}</div>
@@ -466,7 +466,7 @@ function abrirAjustes() {
     if (k === "sinalc") S.sinAlcohol = !S.sinAlcohol; else S.opt[k] = !S.opt[k]; guardar();
     b.querySelector(".tg").classList.toggle("on", on(k)); b.setAttribute("aria-checked", on(k));
     if (k === "sonido") sfx("ok");
-    if (k === "claro") aplicarTema();
+    if (k === "marino") aplicarTema();
     if (k === "android") { aplicarAndroid(); toast(S.opt.android ? "Modo Android: menos efectos, más fluidez." : "Efectos completos activados."); }
     if (M.id) dibujar();
   });
@@ -509,10 +509,12 @@ function abrirInstalar() {
 
 /* ---------- Modo Android: menos efectos para que Android vaya fluido ---------- */
 function aplicarAndroid() { document.documentElement.classList.toggle("android", !!S.opt.android); }
-/* Tema oscuro elegante (por defecto) o claro minimalista: el claro enciende css/plata.css y la clase html.claro */
+/* Tema oscuro elegante (por defecto) o azul marino (plata y plomo con filos de neón): clase html.marino */
 function aplicarTema() {
-  const c = !!S.opt.claro, l = $("#cssPlata"), m = document.querySelector('meta[name="theme-color"]');
-  if (l) l.media = c ? "all" : "not all"; document.documentElement.classList.toggle("claro", c); document.documentElement.classList.remove("oscuro");
-  if (m) m.content = c ? "#f4efe7" : "#0e0c0b";
-  try { localStorage.setItem("c2_tema", c ? "claro" : "oscuro"); } catch (e) {}
+  /* Quien tenía el antiguo «Tema claro» pasa al azul marino */
+  if (S.opt && "claro" in S.opt) { if (S.opt.claro) S.opt.marino = true; delete S.opt.claro; }
+  const c = !!(S.opt && S.opt.marino), m = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.classList.toggle("marino", c); document.documentElement.classList.remove("claro", "oscuro");
+  if (m) m.content = c ? "#1a2946" : "#0e0c0b";
+  try { localStorage.setItem("c2_tema", c ? "marino" : "oscuro"); } catch (e) {}
 }

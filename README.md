@@ -7,7 +7,7 @@ Juego de la previa para jugar en pareja o con amigos: 64 juegos + «Mis cartas»
 Se reorganizó y animó la presentación **sin tocar** juegos, preguntas, cartas, tests ni su lógica.
 
 - **Inicio tipo menú de café:** rueda de categorías y juegos guiada por scroll (o deslizando en el celular) y un panel fijo con nombre, frase corta y «Jugar».
-- **Estilo:** oscuro elegante (por defecto) o claro minimalista (Ajustes → Tema claro), títulos con letra serif y sin íconos.
+- **Estilo:** oscuro elegante (por defecto) o azul marino con plata y filos de neón (Ajustes → Tema azul marino), títulos con letra serif y sin íconos.
 - **Efectos** (en `js/efectos.js`, con el nombre de cada uno en los comentarios): 01 carrusel guiado por scroll, 02 split text, 03 odómetro, 04 botón magnético, 05 hover image reveal, 06 fly to cart.
 - **Cartas:** cara y dorso con las imágenes de `img/carnaval`, giro 3D y color según la intensidad; al descartar vuelan a la pila.
 - **Tests:** una pregunta por pantalla, barra de progreso y resultado con porcentaje animado.
@@ -32,8 +32,7 @@ Esta versión es una app aparte de la anterior: tiene su propia base de datos, s
 ```
 index.html            Estructura de la página (inicio, login, menú ☰, pantalla de juego)
 css/estilo.css        Diseño base (versión 2)
-css/carta.css         Diseño de la versión 3: tema oscuro/claro, rueda, cartas, tests, menú, login y admin
-css/plata.css         Tema claro
+css/carta.css         Diseño de la versión 3: tema oscuro y azul marino, rueda, cartas, tests, menú, login y admin
 js/datos/cartas.js    TODAS las cartas, ordenadas por secciones y por juego
 js/datos/frases.js    Frases aleatorias: login, títulos, categorías, juegos, mesa, ganador…
 js/datos/catalogo.js  Lista de categorías y juegos (nombre, descripción, mínimo de jugadores, +18)
