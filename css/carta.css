@@ -544,8 +544,8 @@ html.marino #menu{border-right-color:rgba(47,227,255,.4);box-shadow:0 0 30px rgb
 .lg-ver{background:rgba(18,15,13,.9);border:1px solid rgba(240,226,204,.2);color:#f3ece2;box-shadow:none;font:700 11px var(--f-ui);letter-spacing:1.4px;text-transform:uppercase}
 .lg-ver::before{content:"";width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .35s}
 #login.ver-foto .lg-ver::before{transform:rotate(-135deg) translate(-2px,-2px)}
-.login-box > :not(.lg-ver){animation:lgEntra .6s var(--ease) both}
-.login-box > :nth-child(2){animation-delay:.05s}.login-box > :nth-child(3){animation-delay:.1s}.login-box > :nth-child(4){animation-delay:.15s}.login-box > :nth-child(5){animation-delay:.2s}.login-box > :nth-child(6){animation-delay:.25s}.login-box > :nth-child(7){animation-delay:.3s}.login-box > :nth-child(8){animation-delay:.35s}
+.login-box > :not(.lg-ver):not(.chopi){animation:lgEntra .6s var(--ease) both}
+.login-box > :nth-child(4){animation-delay:.05s}.login-box > :nth-child(5){animation-delay:.1s}.login-box > :nth-child(6){animation-delay:.15s}.login-box > :nth-child(7){animation-delay:.2s}.login-box > :nth-child(8){animation-delay:.25s}.login-box > :nth-child(9){animation-delay:.3s}.login-box > :nth-child(10){animation-delay:.35s}
 @keyframes lgEntra{from{opacity:0;transform:translateY(12px)}}
 .login-box.sacude,.sacude{animation:sacude .45s}
 /* Video del inicio de sesión: encima de la foto, debajo del degradado */
@@ -559,6 +559,92 @@ html.marino #menu{border-right-color:rgba(47,227,255,.4);box-shadow:0 0 30px rgb
   .login-video{bottom:auto;height:auto;aspect-ratio:4/3;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
 }
 @keyframes sacude{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* ---------- Título centrado bajo la mascota, aviso +18 y cuenta regresiva ---------- */
+.login-box h1,#login .login-frase{text-align:center;text-wrap:balance}
+.lg-legal{margin:14px 0 0;text-align:center;font:600 11.5px/1.45 var(--f-ui);letter-spacing:.3px;color:#9a8f82}
+html.marino .lg-legal{color:var(--tx3)}
+.lg-reloj{font-variant-numeric:tabular-nums;font-weight:800}
+.lg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* «Ver imagen» pasa a la esquina izquierda del borde: el centro es de Chopi */
+.lg-ver{left:16px;top:-19px;height:36px;padding:0 14px 0 12px;transform:none}
+@media (max-width:400px){.lg-ver{left:12px;padding:0 11px 0 10px;font-size:10.5px;letter-spacing:1.1px}}
+
+/* =====================================================================
+   CHOPI · mascota del inicio de sesión (SVG en index.html, estados en js/chopi.js)
+   El borde de abajo del dibujo va pegado al borde de arriba de la tarjeta.
+   Tamaño: 190 px en PC · 140 px en celular · 85 px con el teclado abierto.
+   Solo se anima transform y opacity.
+   ===================================================================== */
+#login{--chopi:140px}
+@media (min-width:700px) and (min-height:600px){#login{--chopi:190px}}
+#login.teclado{--chopi:85px}
+.chopi{position:absolute;left:50%;bottom:100%;z-index:1;width:var(--chopi);height:var(--chopi);margin-left:calc(var(--chopi) / -2);overflow:hidden;
+  pointer-events:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.chopi .chopi-asoma{pointer-events:visiblePainted}
+.chopi #chopi-fiesta{pointer-events:none}
+/* Espacio arriba para los cuernos, las manos y el confeti. La tarjeta va abajo (celular) o centrada (PC)
+   con márgenes automáticos: si no entra en pantalla, se puede desplazar y Chopi nunca queda cortado arriba. */
+#login{align-items:flex-start;padding-top:calc(var(--chopi) + 14px + var(--sat))}
+.login-box{margin-top:auto}
+@media (min-aspect-ratio:1/1){.login-box{margin-bottom:auto;align-self:auto}}
+
+/* Entra asomándose desde detrás de la tarjeta; con «Ver imagen» se esconde con el formulario */
+.chopi-asoma{transition:transform .35s var(--ease),opacity .3s ease;animation:chopiAsoma .6s var(--ease) .15s backwards}
+@keyframes chopiAsoma{from{transform:translateY(130px);opacity:0}}
+#login.ver-foto .chopi-asoma{transform:translateY(130px);opacity:0}
+#login.ver-foto .login-box > .chopi{visibility:hidden;transition:visibility 0s .35s}
+
+/* Cuerpo: respira y la espuma se mueve apenas */
+.chopi-respira,.chopi-mueve{transform-origin:115px 210px}
+.chopi-respira{animation:chopiRespira 3.2s ease-in-out infinite alternate}
+@keyframes chopiRespira{to{transform:scale(1.008,1.018)}}
+#chopi-espuma{transform-origin:115px 64px;animation:chopiEspuma 2.6s ease-in-out infinite alternate}
+@keyframes chopiEspuma{to{transform:translateY(-1.2px) scale(1.012,1.03)}}
+.chopi.pausa,.chopi.pausa *{animation-play-state:paused!important}
+html.android .chopi-respira,html.android #chopi-espuma{animation:none}
+
+/* Manos: abajo (detrás de la tarjeta) · tapando los ojos · brazos arriba con un rebote corto */
+#chopi-mano-izq,#chopi-mano-der{transform:translate(0px,140px);transition:transform .25s var(--ease)}
+.chopi[data-estado="tapado"] :is(#chopi-mano-izq,#chopi-mano-der){transform:translate(0px,0px)}
+.chopi[data-estado="feliz"] :is(#chopi-mano-izq,#chopi-mano-der){transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.chopi[data-estado="feliz"] #chopi-mano-izq{transform:translate(-66px,-86px)}
+.chopi[data-estado="feliz"] #chopi-mano-der{transform:translate(76px,-86px)}
+
+/* Cerveza (el nivel lo pone js/chopi.js) y pupilas */
+#chopi-cerveza{transition:transform .5s var(--ease)}
+#chopi-pupilas{transition:transform .18s var(--ease)}
+#chopi-ojos{transform-box:fill-box;transform-origin:center}
+
+/* Cara: boca, cejas y ojos cerrados se cruzan con opacidad */
+#chopi-boca path,#chopi-cejas,#chopi-ojos,#chopi-ojos-cerrados,#chopi-fiesta{transition:opacity .15s ease}
+.chopi:is([data-estado="feliz"],[data-estado="triste"]) #chopi-boca-sonrisa{opacity:0}
+.chopi[data-estado="feliz"] #chopi-boca-feliz,
+.chopi[data-estado="triste"] :is(#chopi-boca-triste,#chopi-cejas),
+.chopi[data-estado="espera"] #chopi-ojos-cerrados,
+.chopi[data-estado="feliz"] #chopi-fiesta{opacity:1}
+.chopi[data-estado="espera"] #chopi-ojos{opacity:0}
+
+/* Confeti: sale desde la cabeza hacia afuera */
+.chopi .cf{transform-box:fill-box;transform-origin:center}
+.chopi[data-estado="feliz"] .cf{animation:chopiConfeti .5s var(--ease) both}
+.chopi[data-estado="feliz"] .cf:nth-child(3n+2){animation-delay:.04s}
+.chopi[data-estado="feliz"] .cf:nth-child(3n){animation-delay:.08s}
+@keyframes chopiConfeti{from{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(-120deg);opacity:0}35%{opacity:1}to{transform:none;opacity:1}}
+
+/* Teclado del celular abierto: la pantalla de acceso ocupa solo lo visible, Chopi baja a 85 px
+   y se compacta el encabezado para que se vean el campo activo y «Entrar a la previa» */
+#login.teclado{top:var(--vt,0px);bottom:auto;height:var(--vh,100%);align-items:flex-start;padding-top:6px;padding-bottom:8px}
+#login.teclado .login-box{margin-top:calc(var(--chopi) + 4px);margin-bottom:0;padding-top:16px}
+#login.teclado :is(.login-box h1,.login-frase,.lg-ver){display:none}
+
+/* Movimiento reducido: sin respirar, parpadear, saltar ni seguir el cursor; las poses cambian con un fundido */
+@media (prefers-reduced-motion:reduce){
+  .chopi *{transition-property:opacity!important;animation:none!important}
+  #chopi-mano-izq,#chopi-mano-der{opacity:0;transition-duration:.2s!important}
+  .chopi:is([data-estado="tapado"],[data-estado="feliz"]) :is(#chopi-mano-izq,#chopi-mano-der){opacity:1}
+  #login.ver-foto .chopi-asoma{transform:none}
+}
 
 /* =====================================================================
    PANEL DE SUPER ADMIN — animado y con avisos de seguridad

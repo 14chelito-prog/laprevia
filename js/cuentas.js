@@ -70,14 +70,30 @@ function _lgFallo() { const f = _lg(); f.n = (f.n || 0) + 1; if (f.n % 5 === 0) 
 const _lgEspera = () => Math.max(0, (_lg().hasta || 0) - Date.now());
 function _lgTexto(ms) { const s = Math.ceil(ms / 1000); return s >= 120 ? `${Math.ceil(s / 60)} minutos` : `${s} segundos`; }
 function lgError(m) { const e = $("#lgErr"); e.textContent = m; e.className = "msg-error"; const f = $("#lgForm"); f.classList.remove("sacude"); void f.offsetWidth; f.classList.add("sacude"); }
+/* Demasiados intentos: cuenta regresiva a la vista (el lector de pantalla oye el tiempo una sola vez) y Chopi se duerme */
+const _lgReloj = ms => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function lgEsperar(antes) {
+  clearInterval(window._lgCuenta); lgError("");
+  const e = $("#lgErr");
+  e.innerHTML = `${esc(antes)} espera <span class="lg-reloj" aria-hidden="true"></span><span class="lg-sr">${_lgTexto(_lgEspera())}</span>.`;
+  const r = e.querySelector(".lg-reloj");
+  const pinta = () => {
+    if (!r.isConnected) return clearInterval(window._lgCuenta);   // otro mensaje ya la reemplazó
+    const w = _lgEspera();
+    if (!w) { clearInterval(window._lgCuenta); e.textContent = ""; if (window.Chopi) Chopi.despertar(); return; }
+    r.textContent = _lgReloj(w);
+  };
+  pinta(); window._lgCuenta = setInterval(pinta, 1000);
+  if (window.Chopi) Chopi.resultado("bloqueado");
+}
 async function cuentaRemota(u, h) {
   if (!/^[a-z0-9_-]{4,20}$/.test(u) || RESERVADOS.includes(u)) return null;
   $("#lgErr").textContent = "Revisando tu cuenta…"; $("#lgErr").className = "msg-error msg-ok";
   let c; try { c = await db("GET", "acceso/cuentas/" + u); } catch (e) { return "sinred"; } finally { $("#lgErr").textContent = ""; }
   if (!c || c.h !== h) return null;
-  if (c.pausa) { lgError("Tu cuenta está pausada. Habla con el administrador."); return "parar"; }
+  if (c.pausa) { lgError("Tu cuenta está pausada. Habla con el administrador."); return "pausada"; }
   if (!c.inicio) { try { await db("PUT", "acceso/cuentas/" + u + "/inicio", TS); c.inicio = (await db("GET", "acceso/cuentas/" + u + "/inicio")) || Date.now(); } catch (e) { c.inicio = Date.now(); } }
-  if (Date.now() >= finDe(c)) { lgError(`Tu acceso terminó el ${fechaCorta(finDe(c))}.`); botonPedir(u); return "parar"; }
+  if (Date.now() >= finDe(c)) { lgError(`Tu acceso terminó el ${fechaCorta(finDe(c))}.`); botonPedir(u); return "terminado"; }
   ls.set("c2_cuenta", { u, h, sx: c.sx || "", dias: c.dias, inicio: c.inicio, juegos: c.juegos || "todos" });
   return { u, h, sx: c.sx || "", creada: true };
 }
@@ -87,17 +103,22 @@ async function entrar(u, pin) {
   const fija = USUARIOS.find(x => x.split(":")[0] === h);
   let acc = fija ? { u, h, sx: fija.split(":")[1] || "", admin: fija.split(":")[2] === "admin" } : null;
   if (!acc) {
-    const r = await cuentaRemota(u, h); if (r === "parar") return false;
-    if (r === "sinred") { const c = ls.get("c2_cuenta", null); if (c && c.u === u && c.h === h && vigente(c)) acc = { u, h, sx: c.sx, creada: true }; else { lgError("No hay internet para revisar tu cuenta. Conéctate e intenta otra vez."); return false; } }
+    const r = await cuentaRemota(u, h); if (r === "pausada" || r === "terminado") return r;
+    if (r === "sinred") { const c = ls.get("c2_cuenta", null); if (c && c.u === u && c.h === h && vigente(c)) acc = { u, h, sx: c.sx, creada: true }; else { lgError("Sin internet no puedo revisar tu cuenta."); return "sinred"; } }
     else acc = r;
   }
-  if (!acc) { const f = _lgFallo(), w = _lgEspera(); lgError(w ? `Usuario o PIN incorrectos. Por seguridad espera ${_lgTexto(w)}.` : `Usuario o PIN incorrectos. Te quedan ${5 - (f.n % 5)} intentos.`); $("#lgPin").value = ""; return false; }
+  if (!acc) {
+    const f = _lgFallo(), q = 5 - (f.n % 5); $("#lgPin").value = "";
+    if (_lgEspera()) { lgEsperar("Usuario o PIN incorrectos. Demasiados intentos:"); return "bloqueado"; }
+    lgError(`Usuario o PIN incorrectos. Te ${q === 1 ? "queda 1 intento" : `quedan ${q} intentos`}.`); return "incorrecto";
+  }
   ls.del("c2_lgf"); if (!acc.creada) ls.del("c2_cuenta");
   /* Otra cuenta en este celular: se empieza de cero. */
   const duenio = ls.get("c2_duenio", null);
   if (duenio !== u) { ["c2_estado", "c2_mazos", "c2_sala"].forEach(k => ls.del(k)); ls.set("c2_duenio", u); S.jug = []; S.turno = 0; S.custom = []; S.xp = 0; MAZOS = {}; }
   ls.del("c2_cerr_" + u); try { sessionStorage.removeItem("c2_statin"); } catch (e) {}
-  sesionGuardar(acc); iniciarSesion(acc, true); return true;
+  /* Chopi celebra (como máximo 600 ms) y luego se abre el juego con la bienvenida de siempre */
+  sesionGuardar(acc); if (window.Chopi) await Chopi.celebrar(); iniciarSesion(acc, true); return "ok";
 }
 function iniciarSesion(acc, recien) {
   CUENTA = acc; window.CUENTA = acc; document.documentElement.classList.add("con-sesion");
@@ -114,7 +135,7 @@ function cerrarSesion() {
     if (window.NET && NET.sala) NET.salir(true); setTimeout(() => location.reload(), 200);
   }, "Cerrar sesión", "#ff3d5a");
 }
-function expulsar(msg) { try { sessionStorage.clear(); } catch (e) {} ls.del("c2_cuenta"); $("#app").hidden = true; if (M.id) cerrarJuego(); $("#login").hidden = false; lgError(msg); }
+function expulsar(msg) { try { sessionStorage.clear(); } catch (e) {} ls.del("c2_cuenta"); $("#app").hidden = true; if (M.id) cerrarJuego(); $("#login").hidden = false; lgError(msg); if (window.Chopi) Chopi.resultado("fuera"); }
 
 /* ---------- Pantalla de inicio de sesión ---------- */
 function mostrarLogin() {
@@ -123,6 +144,8 @@ function mostrarLogin() {
   const rotar = () => { f.style.opacity = 0; setTimeout(() => { f.textContent = i % 2 ? fraseDe(FRASES.login) : L[(i / 2 | 0) % L.length]; f.style.opacity = 1; i++; }, 400); };
   rotar(); clearInterval(window._lgRot); window._lgRot = setInterval(() => { if ($("#login").hidden) clearInterval(window._lgRot); else rotar(); }, 6000);
   setTimeout(() => { try { $("#lgUser").focus(); } catch (e) {} }, 300);
+  if (window.Chopi) Chopi.iniciar();
+  if (_lgEspera()) lgEsperar("Demasiados intentos:");
 }
 $("#lgPin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
 $("#lgUser").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/\s/g, ""); });
@@ -135,11 +158,13 @@ $("#lgVer").addEventListener("click", () => {
   if (ver) document.activeElement && document.activeElement.blur && document.activeElement.blur();
 });
 $("#lgForm").addEventListener("submit", async e => {
-  e.preventDefault(); if (_lgEspera()) { lgError(`Demasiados intentos. Espera ${_lgTexto(_lgEspera())}.`); return; }
-  const u = $("#lgUser").value.trim().toLowerCase(), pin = $("#lgPin").value;
-  if (u.length < 4) { lgError("El usuario debe tener al menos 4 caracteres."); return; }
-  if (!/^\d{4,6}$/.test(pin)) { lgError("El PIN debe tener de 4 a 6 números."); return; }
-  const b = $("#lgBtn"); b.disabled = true; try { await entrar(u, pin); } catch (er) { lgError(er.message || "No se pudo entrar."); } finally { b.disabled = false; }
+  e.preventDefault(); if (_lgEspera()) { lgEsperar("Demasiados intentos:"); return; }
+  const u = $("#lgUser").value.trim().toLowerCase(), pin = $("#lgPin").value, ch = window.Chopi;
+  /* Avisos de formato: Chopi no se pone triste, solo mira hacia el campo */
+  if (u.length < 4) { lgError("El usuario debe tener al menos 4 caracteres."); if (ch) ch.avisar($("#lgUser")); return; }
+  if (!/^\d{4,6}$/.test(pin)) { lgError("El PIN debe tener de 4 a 6 números."); if (ch) ch.avisar($("#lgPin")); return; }
+  const b = $("#lgBtn"); b.disabled = true; if (ch) ch.cambiarEstado("cargando");
+  let r = "error"; try { r = await entrar(u, pin); } catch (er) { lgError(er.message || "No se pudo entrar."); } finally { b.disabled = false; if (ch) ch.resultado(r); }
 });
 
 /* ---------- Video del inicio de sesión ----------
