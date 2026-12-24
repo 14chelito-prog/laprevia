@@ -181,7 +181,7 @@ function vibrar(p = 30) { if (!S.opt.vibra) return; try { navigator.vibrate && n
 const EN_APK = location.protocol === "file:" || /CanamosApp/.test(navigator.userAgent || "");
 const APP = () => (window.CanamosApp && typeof window.CanamosApp.compartir === "function") ? window.CanamosApp : null;
 /* Dirección pública del juego (para invitar). Dentro del APK se usa la de DESCARGAS.web. */
-function urlWeb() { if (!EN_APK) return location.origin + location.pathname.replace(/[^/]*$/, ""); return (window.DESCARGAS && DESCARGAS.web) || ""; }
+function urlWeb() { if (!EN_APK) return location.origin + location.pathname.replace(/[^/]*$/, ""); return (typeof DESCARGAS !== "undefined" && DESCARGAS.web) || ""; }
 async function copiarTexto(t, ok = "Copiado") {
   try { const a = APP(); if (a) { a.copiar(t); toast(ok); return true; } } catch (e) {}
   try { await navigator.clipboard.writeText(t); toast(ok); return true; } catch (e) {}
@@ -450,7 +450,7 @@ const WASKA_NO = {
   dibuja: ["sacar", "trazo", "color", "borrar", "deshacer"], haz: ["meta"], futbol: ["nivelF"], subasta: ["mas", "menos"],
   anotador: ["casilla", "deshacer", "ver", "pos", "cerrar", "nueva", "nuevaSi"], dudo: ["n", "v"], cacho: ["guardar"], strip: ["modo", "marcar"], karaoke: ["nota"],
   llama: ["verMazos", "borrarAc"], conocete: ["modo"], mentiras: ["modo", "tema"], mini: ["modo"], canta: ["voz", "ver"],
-  loteria: ["voz"], emojis: ["ver"], juerga: ["mazo"], temporada: ["mazo"], reflejos: ["empezar"], mis: "*"
+  loteria: ["voz"], emojis: ["ver"], juerga: ["mazo"], temporada: ["mazo"], reflejos: ["empezar"], ludo: ["modo", "mover"], mis: "*"
 };
 function cuentaWaska(act) { const l = WASKA_NO[M.id]; return !(l === "*" || (l && l.includes(act))); }
 function waskaQuizas() {

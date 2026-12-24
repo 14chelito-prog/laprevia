@@ -372,7 +372,7 @@ function citaRotar() {
   const L = [...(FRASES.inicio || []), ...(FRASES.mesa || [])];
   const paso = () => {
     if (document.hidden || M.id || !rdVisible()) { _citaT = setTimeout(paso, 3000); return; }
-    const t = fraseDe(L); FX.splitText(el, t); _citaT = setTimeout(paso, tiempoLectura(t));
+    const t = window.NAVIDAD ? NAVIDAD.frase(fraseDe(L)) : fraseDe(L); FX.splitText(el, t); _citaT = setTimeout(paso, tiempoLectura(t));
   };
   paso();
 }
@@ -454,19 +454,20 @@ function abrirMenu() {
       privacidad: () => window.open("privacidad.html", "_blank", "noopener"), salir: () => window.cerrarSesion && cerrarSesion() }[m] || (() => {}))();
   });
 }
-/* Ajustes: interruptores (sonido, vibración, voz, jerga, Waska, sin alcohol, modo Android y tema azul marino) */
+/* Ajustes: interruptores (sonido, vibración, voz, jerga, Waska, sin alcohol, modo Android, tema azul marino y modo navideño) */
 function abrirAjustes() {
-  const T = [["sonido", "Sonidos"], ["vibra", "Vibración"], ["voz", "Leer cartas en voz alta"], ["jerga", "Jerga boliviana"], ["waska", "Alertas Waska (reglas sorpresa)"], ["sinalc", "Modo sin alcohol"], ["android", "Modo Android (más fluido)"], ["marino", "Tema azul marino"]];
-  const on = k => k === "sinalc" ? !!S.sinAlcohol : !!S.opt[k];
+  const T = [["sonido", "Sonidos"], ["vibra", "Vibración"], ["voz", "Leer cartas en voz alta"], ["jerga", "Jerga boliviana"], ["waska", "Alertas Waska (reglas sorpresa)"], ["sinalc", "Modo sin alcohol"], ["android", "Modo Android (más fluido)"], ["marino", "Tema azul marino"], ["navidad", "Modo navideño"]];
+  const on = k => k === "sinalc" ? !!S.sinAlcohol : k === "navidad" ? !!(window.NAVIDAD && NAVIDAD.activo()) : !!S.opt[k];
   const m = modal({ titulo: "Ajustes", sub: fraseDe(FRASES.titulos.ajustes.filter(t => t !== "Ajustes")), color: "#d8b26e",
     cuerpo: `<div class="menu-grupo" style="margin:0">${T.map(([k, l]) => `<button class="mi" data-o="${k}" role="switch" aria-checked="${on(k)}"><span>${l}</span><i class="tg ${on(k) ? "on" : ""}"></i></button>`).join("")}</div>
       <p class="info" style="margin-top:14px;font-size:12.5px">Versión 2 · Toma con responsabilidad y nunca manejes si tomaste.</p>` });
   m.addEventListener("click", e => {
     const b = e.target.closest("[data-o]"); if (!b) return; const k = b.dataset.o;
-    if (k === "sinalc") S.sinAlcohol = !S.sinAlcohol; else S.opt[k] = !S.opt[k]; guardar();
+    if (k === "sinalc") S.sinAlcohol = !S.sinAlcohol; else if (k === "navidad") S.opt.navidad = !on("navidad"); else S.opt[k] = !S.opt[k]; guardar();
     b.querySelector(".tg").classList.toggle("on", on(k)); b.setAttribute("aria-checked", on(k));
     if (k === "sonido") sfx("ok");
     if (k === "marino") aplicarTema();
+    if (k === "navidad" && window.NAVIDAD) { NAVIDAD.aplicar(); toast(S.opt.navidad ? "¡Modo navideño encendido! Jo, jo, jo." : "Modo navideño apagado."); }
     if (k === "android") { aplicarAndroid(); toast(S.opt.android ? "Modo Android: menos efectos, más fluidez." : "Efectos completos activados."); }
     if (M.id) dibujar();
   });
@@ -485,7 +486,7 @@ function abrirInstalar() {
   const ua = navigator.userAgent || "", ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
   const dentroApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Messenger|; wv\)/i.test(ua), enMarco = (() => { try { return window.top !== window; } catch (e) { return true; } })();
   const safari = ios && /safari/i.test(ua) && !/crios|fxios|edgios|opt\//i.test(ua);
-  const D = window.DESCARGAS || {}, paso = (n, t) => `<li><b>${n}</b><span>${t}</span></li>`;
+  const D = typeof DESCARGAS !== "undefined" ? DESCARGAS : {}, paso = (n, t) => `<li><b>${n}</b><span>${t}</span></li>`;
   let como = "";
   if (window._instalar) como = `<p class="info" style="margin-bottom:12px">Tu celular permite instalarlo con un toque. Queda en tu pantalla de inicio y abre sin internet.</p>
       <button class="btn b-sig xl full" id="insYa"><span>Instalar ahora</span></button>`;
@@ -499,7 +500,7 @@ function abrirInstalar() {
       ${D.play ? `<a class="btn b-sig full" href="${esc(D.play)}" target="_blank" rel="noopener"><span>Descargar en Google Play</span></a>` : ""}
       ${D.apk ? `<a class="btn b-vidrio full" href="${esc(D.apk)}" target="_blank" rel="noopener"><span>Descargar el APK</span></a><p class="info" style="font-size:12.5px">Si Android pregunta, permite instalar apps de esta fuente. Si ya tienes la versión de Play Store, no instales el APK encima.</p>` : ""}</div>` : "";
   const m = modal({ titulo: "Instalar el juego", sub: "Ábrelo como app, en pantalla completa y sin internet", color: "#00e5ff",
-    cuerpo: `<div class="ins-app"><img src="icons/icono-192.png" alt="" width="64" height="64"><div><b>Oh... Cañamos...!</b><small>El juego de la previa · gratis · 5 MB</small></div></div>${como}${extra}`,
+    cuerpo: `<div class="ins-app"><img src="icons/icono-192.png" alt="" width="64" height="64"><div><b>Oh... Cañamos...!</b><small>El juego de la previa · gratis · 5 MB</small></div></div>${D.web ? `<div class="ins-qr"><img src="img/qr-inicio.svg" alt="Código QR de la página del juego" width="112" height="112"><span><b>Que lo escaneen tus amigos</b><small>Con la cámara del celular abren la página del juego.</small></span></div>` : ""}${como}${extra}`,
     pie: `<div class="fila-btn dos"><button class="btn b-vidrio" id="insCopiar"><span>Copiar enlace</span></button><button class="btn b-sig" id="insCompartir"><span>Compartir</span></button></div>` });
   const enlace = location.href.split("#")[0].split("?")[0];
   const ya = $("#insYa", m); if (ya) ya.onclick = async () => { m.cerrar(); if (window._instalar) await window._instalar(); };

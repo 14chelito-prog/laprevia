@@ -123,7 +123,7 @@ async function entrar(u, pin) {
 function iniciarSesion(acc, recien) {
   CUENTA = acc; window.CUENTA = acc; document.documentElement.classList.add("con-sesion");
   $("#login").hidden = true; $("#app").hidden = false;
-  cargarEstado(); if (window.aplicarAndroid) aplicarAndroid(); if (window.aplicarTema) aplicarTema(); pintarInicio();
+  cargarEstado(); if (window.aplicarAndroid) aplicarAndroid(); if (window.aplicarTema) aplicarTema(); if (window.NAVIDAD) NAVIDAD.aplicar(); pintarInicio();
   if (recien) setTimeout(() => { particulas("fuegos"); sfx("win"); evento(acc.sx === "f" ? "¡Bienvenida!" : acc.sx === "m" ? "¡Bienvenido!" : "¡Hola!", llenar(fraseDe(FRASES.login), { yo: { n: acc.u, sx: acc.sx } }), "#ff2bd6", 8000); }, 500);
   cargarOcultos().then(() => { if (!M.id) { pintarCategorias(); pintarJuegos(false); } });
   setTimeout(() => { estad("entrada"); revisarCierre(); revisarAnuncio(); }, 2500);
@@ -141,7 +141,7 @@ function expulsar(msg) { try { sessionStorage.clear(); } catch (e) {} ls.del("c2
 function mostrarLogin() {
   $("#login").hidden = false; $("#app").hidden = true;
   const f = $("#lgFrase"); let i = 0; const L = FRASES.pantallaLogin.concat(FRASES.login.slice(0, 0));
-  const rotar = () => { f.style.opacity = 0; setTimeout(() => { f.textContent = i % 2 ? fraseDe(FRASES.login) : L[(i / 2 | 0) % L.length]; f.style.opacity = 1; i++; }, 400); };
+  const rotar = () => { f.style.opacity = 0; setTimeout(() => { const t = i % 2 ? fraseDe(FRASES.login) : L[(i / 2 | 0) % L.length]; f.textContent = window.NAVIDAD ? NAVIDAD.frase(t) : t; f.style.opacity = 1; i++; }, 400); };
   rotar(); clearInterval(window._lgRot); window._lgRot = setInterval(() => { if ($("#login").hidden) clearInterval(window._lgRot); else rotar(); }, 6000);
   setTimeout(() => { try { $("#lgUser").focus(); } catch (e) {} }, 300);
   if (window.Chopi) Chopi.iniciar();

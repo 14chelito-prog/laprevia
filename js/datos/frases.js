@@ -130,6 +130,16 @@ FRASES.login = [
 ];
 
 /* Debajo del logo en la pantalla de inicio de sesión (van cambiando) */
+FRASES.navidad = [
+  "Esta Navidad, el mejor regalo es la previa con los de siempre.",
+  "Jo, jo, jo… ¿quién trajo la picana?",
+  "Papá Noel ya revisó la lista: hoy todos se portan bien… más o menos.",
+  "Noche de paz, noche de previa.",
+  "Buñuelos, villancicos y un dado que no perdona.",
+  "El amigo secreto ya se delató solito.",
+  "Brindemos por los que están y por los que vienen en camino.",
+  "El único que llega en trineo es Papá Noel: si tomas, no manejes."
+];
 FRASES.pantallaLogin = [
   "El juego de la previa",
   "Inicia sesión y que empiece la farra",
@@ -400,6 +410,13 @@ FRASES.juegos = {
     "El camino es largo y los vasos están llenos.",
     "Paso a paso, sorbo a sorbo.",
     "El dado manda y el tablero cobra."
+  ],
+  "ludo": [
+    "Cuatro colores, un dado y cero piedad.",
+    "Aquí la amistad dura hasta que te comen la ficha.",
+    "Sale con seis y vuelve a casa con sorbos.",
+    "En los rombos estás a salvo; afuera, que sea lo que el dado quiera.",
+    "El que come, tira otra vez. El comido, brinda."
   ],
   "ruleta": [
     "Dale vuelta y que la suerte decida.",

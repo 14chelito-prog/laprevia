@@ -51,6 +51,7 @@ const JUEGOS = [
   { id: "rusa",     cat: "azar", nombre: "Ruleta rusa de chupitos", desc: "6 vasos, uno trae castigo", min: 2, para: "todos", nivel: false },
   { id: "tablero",  cat: "azar", nombre: "Tablero de la fiesta",    desc: "64 casillas de retos y castigos", min: 2, para: "todos", nivel: true },
   { id: "entrada",  cat: "azar", nombre: "La Gran Entrada",         desc: "Recorrido de carnaval con poderes", min: 2, para: "todos", nivel: true },
+  { id: "ludo",     cat: "azar", nombre: "Ludo chupístico",         desc: "Come fichas, cumple retos y llega al centro", min: 2, para: "todos", nivel: true },
   { id: "todys",    cat: "azar", nombre: "Todys",                   desc: "Dados con reglas de la casa", min: 2, para: "todos", nivel: false },
   { id: "cacho",    cat: "azar", nombre: "Cacho Alalay Express",    desc: "5 dados: escalera, full, póker", min: 2, para: "todos", nivel: false },
   { id: "dudo",     cat: "azar", nombre: "¡Dudo!",                  desc: "Dados escondidos y apuestas", min: 2, para: "todos", nivel: false },

@@ -742,3 +742,91 @@ html.android .modal-box,html.android .top,html.android .vidrio{background:var(--
 .adm-ini[title]{font-size:14px;text-transform:none;letter-spacing:0}
 .adm-card .ac-top{flex-wrap:wrap}.adm-card .ac-top > div{min-width:110px}
 @media (hover:none){.adm-nav button:not(.on):hover{background:transparent;border-color:transparent;transform:none}}
+
+/* ---------- Ludo chupístico (js/juegos/ludo.js) ----------
+   Tablero marfil sobre un marco de madera oscura; cada color usa --lc (y --lco, más oscuro). */
+#juego:has(.ld) .j-cuerpo > *{max-width:980px}
+/* El turno y los niveles van en el panel del Ludo: así el tablero y el dado entran sin deslizar en el celular */
+#juego:has(.ld) :is(#jNiveles,#jTurno,#jPilas){display:none}
+.ld-nivel:empty{display:none}
+.ld-nivel .seg{justify-content:center}
+.ld-turno .avatar{flex:none;width:44px;height:44px}
+.ld{display:grid;gap:14px;justify-items:center}
+.ld-tablero{width:min(100%,560px);aspect-ratio:1;padding:6px;border-radius:18px;background:linear-gradient(160deg,#3b2d22,#1b1410);box-shadow:var(--sombra),inset 0 0 0 1px rgba(240,226,204,.14)}
+.ld-svg{display:block;width:100%;height:100%;overflow:visible;-webkit-tap-highlight-color:transparent;user-select:none}
+.ld-casa.apagada{opacity:.26}
+.ld-letra{font:800 6px var(--f-ui);text-anchor:middle;letter-spacing:0}
+.ld-num{font:800 4.4px var(--f-ui);text-anchor:middle;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.28);stroke-width:.55px}
+.ld-f.puede{cursor:pointer}
+.ld-aro{transform-box:fill-box;transform-origin:center;animation:ldAro 1.1s ease-in-out infinite}
+@keyframes ldAro{0%,100%{opacity:.3;transform:scale(.86)}50%{opacity:1;transform:scale(1.1)}}
+.ld-panel{width:min(100%,560px);display:grid;gap:12px;align-content:start}
+.ld-equipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.ld-equipos span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:8px 11px;border-radius:14px;background:var(--glass3);border:1px solid var(--line);transition:border-color .25s var(--ease),background-color .25s var(--ease)}
+.ld-equipos span.on{border-color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,var(--glass3))}
+.ld-equipos i{grid-row:1/span 2;width:14px;height:14px;border-radius:50%;background:var(--lc);box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
+.ld-equipos b{font:700 13px var(--f-ui);letter-spacing:.3px;color:var(--tx)}
+.ld-equipos small{grid-column:2;color:var(--tx3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-equipos em{grid-row:1/span 2;grid-column:3;font:800 13px var(--f-ui);font-style:normal;color:var(--tx2);font-variant-numeric:tabular-nums}
+.ld-mando{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.ld-tirar.btn{min-height:0;height:auto;padding:8px 18px 8px 10px;gap:10px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center}
+.ld-tirar .dado.ld-dado{width:46px;height:46px;padding:7px;border-radius:12px}
+.ld-tirar .dado.ld-dado i{width:8px;height:8px}
+.ld-tirar span{font-size:15px;letter-spacing:1.6px}
+.ld-dado-box{display:grid;place-items:center;padding:8px 12px;border-radius:18px;background:var(--glass3);border:1px solid var(--line)}
+.ld-turno{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--glass);border:1px solid color-mix(in srgb,var(--lc) 55%,transparent)}
+.ld-pastilla{width:8px;align-self:stretch;border-radius:8px;background:var(--lc)}
+.ld-turno > div{flex:1;min-width:0}
+.ld-turno small{display:block;font:700 11px var(--f-ui);letter-spacing:1.6px;text-transform:uppercase;color:var(--tx3)}
+.ld-turno b{display:block;font:600 21px/1.15 var(--f-tit);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dado.ld-dado{flex:none;width:56px;height:56px;padding:8px;border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--lc) 70%,#fff),var(--lco));box-shadow:inset 0 -5px 10px rgba(0,0,0,.2),0 8px 18px rgba(0,0,0,.35)}
+.dado.ld-dado i{width:10px;height:10px;background:radial-gradient(circle at 35% 35%,#fff,#e9e4dc)}
+.dado.ld-dado.anim{animation:rueda .6s ease-out}
+.dado.ld-dado.vacio{opacity:.35}
+.ld-msg{margin:0;padding:10px 14px;border-radius:14px;background:var(--glass3);border:1px solid var(--line);border-left:3px solid var(--lc);color:var(--tx);font-size:15px;line-height:1.4}
+.ld-msg.anim{animation:ldMsg .35s var(--ease) both}
+.ld-msg.t-come{border-left-color:var(--red)}
+.ld-msg:is(.t-salud,.t-meta,.t-fin){border-left-color:var(--oro)}
+@keyframes ldMsg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ld-modo{justify-content:center}
+.ld-nota{font-size:13px;margin:-4px 0 0}
+.ld-pide{margin:0;text-align:center;color:var(--tx2);font-size:14px}
+.ld-elige .btn{flex:1 1 0;min-width:96px}
+.ld-leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12.5px;color:var(--tx3)}
+.ld-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.ld-leyenda i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;font:800 11px var(--f-ui);font-style:normal}
+.ld-leyenda i.r{background:#8c2f3d;color:#fff}
+.ld-leyenda i.s{background:#d8b26e;color:#3a2a12}
+.ld-leyenda i.g{width:10px;height:10px;margin:0 4px;border-radius:1px;border:1.5px solid #a89884;transform:rotate(45deg)}
+html.marino .ld-tablero{background:linear-gradient(160deg,#2b3d63,#15213a);box-shadow:var(--sombra),inset 0 0 0 1px rgba(47,227,255,.22)}
+@media (min-width:900px){
+  .ld{grid-template-columns:minmax(0,min(560px,calc(100dvh - 240px))) minmax(290px,350px);justify-content:center;align-items:start;gap:22px}
+  .ld-tablero,.ld-panel{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.ld-aro{animation:none;opacity:1}.ld-msg.anim{animation:none}}
+
+/* Código QR de la página del juego (☰ → Instalar el juego) */
+.ins-qr{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px;border-radius:16px;background:var(--glass3);border:1px solid var(--line)}
+.ins-qr img{flex:none;width:112px;height:112px;border-radius:10px;background:#f6efe3}
+.ins-qr b{display:block;color:var(--tx);font-size:15px}
+.ins-qr small{display:block;margin-top:4px;color:var(--tx2);font-size:13px;line-height:1.35}
+
+/* ---------- Modo navideño (js/navidad.js · clase html.navidad) ----------
+   Gorro para Chopi, guirnalda de luces, nieve liviana detrás del contenido y un brillo rojo y verde muy suave. */
+.chopi-gorro,.nav-luces{display:none}
+html.navidad .chopi-gorro{display:inline}
+.nav-nieve{display:block;pointer-events:none}
+#login > .nav-nieve{position:fixed;inset:0;width:100%;height:100%}
+.rd-stage > .nav-nieve{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+html.navidad body{background:radial-gradient(900px 600px at 85% -10%,rgba(200,48,64,.16),transparent 60%),radial-gradient(800px 560px at -10% 105%,rgba(46,140,96,.14),transparent 60%),var(--bg0)}
+html.navidad .nav-luces{display:flex;justify-content:center;position:fixed;left:0;right:0;top:var(--sat);height:24px;overflow:hidden;pointer-events:none}
+html.navidad .top .nav-luces{position:absolute;top:calc(100% - 6px)}
+.nav-luces i{position:relative;flex:none;width:46px;height:24px}
+.nav-luces i::before{content:"";position:absolute;left:-1px;right:-1px;top:-10px;height:16px;border-bottom:1.5px solid rgba(240,226,204,.34);border-radius:0 0 50% 50%}
+.nav-luces i::after{content:"";position:absolute;left:50%;top:6px;width:7px;height:10px;margin-left:-3.5px;border-radius:45% 45% 50% 50%;background:var(--b);box-shadow:0 0 9px 1px var(--b);animation:navBrillo 2.6s ease-in-out infinite alternate}
+.nav-luces i:nth-child(4n+1){--b:#ff5f66}.nav-luces i:nth-child(4n+2){--b:#ffd36b}.nav-luces i:nth-child(4n+3){--b:#5fd69a}.nav-luces i:nth-child(4n){--b:#bfe3ff}
+.nav-luces i:nth-child(3n)::after{animation-delay:-.9s}.nav-luces i:nth-child(3n+1)::after{animation-delay:-1.7s}
+@keyframes navBrillo{from{opacity:.4}to{opacity:1}}
+html.navidad .login-box h1::before{content:"Feliz Navidad";display:block;margin-bottom:6px;font:800 11px var(--f-ui);letter-spacing:3px;text-transform:uppercase;color:var(--oro)}
+html.android .nav-luces i::after{animation:none;box-shadow:0 0 5px var(--b)}
+@media (prefers-reduced-motion:reduce){.nav-luces i::after{animation:none}}

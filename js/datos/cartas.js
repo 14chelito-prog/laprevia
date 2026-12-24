@@ -2859,6 +2859,32 @@ CARTAS.temporada = {
       ["verdad", "¿Te declararías en público?"]
     ]
   },
+  navidad: {
+    nombre: "Navidad",
+    fechas: "1 – 25 dic",
+    cartas: [
+      ["brindis", "¡Por la Navidad! Que no falten la picana ni los abrazos. Todos toman."],
+      ["verdad", "¿Cuál es el peor regalo que recibiste y qué cara pusiste?"],
+      ["reto", "Canta un villancico cambiándole la letra por algo que pasó en esta mesa."],
+      ["verdad", "¿Nochebuena con picana en familia o previa con los amigos? Defiende tu respuesta."],
+      ["reto", "Sé el Niño Manuelito: quédate quieto como en el pesebre 20 segundos mientras te hacen reír."],
+      ["todos", "Amigo secreto relámpago: cada uno dice qué le regalaría al de su derecha. El regalo más flojo toma 1 sorbo."],
+      ["verdad", "¿Alguna vez espiaste los regalos antes de tiempo? Cuenta cómo."],
+      ["regla", "Hasta la próxima carta, cada frase termina con «jo, jo, jo». El que se olvida toma 1 sorbo."],
+      ["reto", "Imita al tío que en la cena pregunta «¿y para cuándo la boda?»."],
+      ["verdad", "¿Buñuelos con api o chocolate con panetón? Solo puedes elegir uno."],
+      ["castigo", "Llegaste a la cena cuando ya se había acabado la picana: toma 2 sorbos."],
+      ["reto", "Haz de Papá Noel: entrega un regalo imaginario a cada jugador y explica por qué se lo merece."],
+      ["todos", "Por turnos, digan un villancico. El que repite o se queda callado toma 1 sorbo."],
+      ["verdad", "¿Qué le pedirías a Papá Noel si supieras que te lo cumple?"],
+      ["brindis", "Por los que están lejos y hoy brindan con nosotros desde el corazón."],
+      ["reto", "Arma un nacimiento con lo que haya en la mesa en 30 segundos. La mesa decide si pasa."],
+      ["verdad", "¿Quién de esta mesa sería el Grinch y por qué?"],
+      ["castigo", "Te dormiste antes de la Misa de Gallo: toma 1 sorbo."],
+      ["reto", "Envuelve a alguien con una servilleta como si fuera un regalo y preséntalo a la mesa."],
+      ["regla", "Prohibido decir «regalo» hasta la próxima carta. El que lo diga toma 1 sorbo."]
+    ]
+  },
   anionuevo: {
     nombre: "Año Nuevo",
     fechas: "26 dic – 6 ene",

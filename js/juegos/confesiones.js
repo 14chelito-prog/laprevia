@@ -234,7 +234,7 @@ registrar("juerga", {
 
 /* ─── Mazos de temporada ─── */
 registrar("temporada", {
-  reglas: ["Elige el mazo de la fecha: Carnaval, Todos Santos, San Valentín, Año Nuevo o Cumpleaños.", "Las verdades y retos son para quien tiene el turno; los brindis y las cartas «todos» son para la mesa.", "Si alguien no cumple, toma 2 sorbos."],
+  reglas: ["Elige el mazo de la fecha: Carnaval, Todos Santos, San Valentín, Navidad, Año Nuevo o Cumpleaños.", "Las verdades y retos son para quien tiene el turno; los brindis y las cartas «todos» son para la mesa.", "Si alguien no cumple, toma 2 sorbos."],
   inicio: () => ({ k: null, c: null }),
   vista(st) {
     const M_ = CARTAS.temporada, sel = `<div class="lista-sel">${Object.entries(M_).map(([k, v]) => `<button class="${st.k === k ? "on" : ""}" data-act="mazo" data-v="${k}">${esc(v.nombre)}<br><small style="color:var(--tx3)">${esc(v.fechas)}</small></button>`).join("")}</div>`;

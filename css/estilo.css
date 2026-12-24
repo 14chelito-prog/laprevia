@@ -295,7 +295,7 @@ img{max-width:100%;display:block}
 .av-op.on{border-color:var(--cyan);background:rgba(0,229,255,.1);box-shadow:0 0 18px rgba(0,229,255,.3)}
 .av-op.on img{box-shadow:0 0 0 3px var(--cyan),0 0 16px var(--cyan)}
 .b-fuego{--b1:#ffa24a;--b2:#d9420f;--bc:#ffd1a8;--glow:rgba(255,120,40,.6)}
-.escena{display:grid;gap:16px}
+.escena{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .j-pie{position:relative;z-index:2;display:flex;gap:8px;padding:8px 12px calc(8px + var(--sab));overflow-x:auto;background:linear-gradient(0deg,rgba(3,4,11,.95),rgba(3,4,11,.55));border-top:1px solid var(--line);scrollbar-width:none}
 .j-pie::-webkit-scrollbar{display:none}
 .pj{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font:700 14px var(--f-ui);letter-spacing:.5px;transition:.2s}
